@@ -108,5 +108,7 @@ export function StatusBadge(status, label = '') {
   const clean = String(status || '').trim();
   if (!clean) return '';
   const variant = STATUS_VARIANT[clean] || 'badge--gray';
-  return `<span class="badge ${escapeHtml(variant)}">${escapeHtml(label || statusLabel(clean))}</span>`;
+  // badge--state: marca los chips de ESTADO (no los de tipo o prioridad) para
+  // que en las tablas se pinten como celda de color (rediseno.css).
+  return `<span class="badge badge--state ${escapeHtml(variant)}">${escapeHtml(label || statusLabel(clean))}</span>`;
 }

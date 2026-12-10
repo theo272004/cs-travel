@@ -377,12 +377,12 @@ function bindDecisionPager() {
 // con los badges) para el medidor semicircular "Mis casos por estado".
 // Orden del flujo de operaciones; color por estado igual al de su badge.
 const STATUS_META = [
-  { key: 'solicitud enviada', label: 'Solicitud enviada', color: '#3f8af0' },
-  { key: 'cotizacion enviada', label: 'Cotización enviada', color: '#eaa30c' },
-  { key: 'aprobada', label: 'Aprobada', color: '#22a866' },
-  { key: 'en gestion', label: 'En gestión', color: '#7c6cf0' },
-  { key: 'finalizada', label: 'Finalizada', color: '#16b3bd' },
-  { key: 'cancelada', label: 'Cancelada', color: '#ec5a51' },
+  { key: 'solicitud enviada', label: 'Solicitud enviada', color: '#3B75AB' },
+  { key: 'cotizacion enviada', label: 'Cotización enviada', color: '#FFD21F' },
+  { key: 'aprobada', label: 'Aprobada', color: '#0E7A4E' },
+  { key: 'en gestion', label: 'En gestión', color: '#084781' },
+  { key: 'finalizada', label: 'Finalizada', color: '#5B6E84' },
+  { key: 'cancelada', label: 'Cancelada', color: '#B42318' },
 ];
 
 // Estados antiguos en localStorage -> su equivalente en el modelo de 6.
@@ -643,9 +643,9 @@ function bindDecisionHero() {
 //   - Pagar:      el paciente aprobó (✓), listo para cobrar (link de pago).
 // =============================================================================
 const PENDING_CATS = [
-  { key: 'margen', label: 'Margen', color: '#eaa30c' },
-  { key: 'aprobacion', label: 'Aprobación', color: '#3f8af0' },
-  { key: 'pagar', label: 'Pagar', color: '#22a866' },
+  { key: 'margen', label: 'Margen', color: '#FFD21F' },
+  { key: 'aprobacion', label: 'Aprobación', color: '#3B75AB' },
+  { key: 'pagar', label: 'Pagar', color: '#0E7A4E' },
 ];
 
 let cachedPending = [];

@@ -175,9 +175,9 @@ function renderOperationGauge(items) {
   });
   return SemiGaugeChart({
     segments: [
-      { label: 'Por atender', value: buckets.todo,    color: '#9cc6ff' },
-      { label: 'En proceso',  value: buckets.process, color: '#3f8af0' },
-      { label: 'Cerradas',    value: buckets.closed,  color: '#0058c1' },
+      { label: 'Por atender', value: buckets.todo,    color: '#FFD21F' },
+      { label: 'En proceso',  value: buckets.process, color: '#3B75AB' },
+      { label: 'Cerradas',    value: buckets.closed,  color: '#032042' },
     ],
     centerValue: String(items.length),
     centerLabel: 'Operaciones',

@@ -23,14 +23,14 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 
 /** Paleta compartida por todos los graficos (coherente con la marca). */
 export const CHART_COLORS = [
-  '#2f86ff', // azul brillante
-  '#0058c1', // azul medio
-  '#f0b90f', // dorado
-  '#061953', // azul profundo
-  '#14a8b8', // cian
-  '#7c5cd6', // violeta
-  '#d6453d', // rojo
-  '#6b7787', // gris
+  '#084781', // azul claro de marca
+  '#FFD21F', // amarillo de marca
+  '#032042', // azul de marca
+  '#3B75AB', // azul secundario
+  '#BFD8F4', // cielo
+  '#0E7A4E', // verde
+  '#B42318', // rojo
+  '#5B6E84', // gris azulado
 ];
 
 /** Formato compacto para ejes: 12300000 -> "12,3M". */
