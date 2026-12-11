@@ -11,6 +11,7 @@
  * =============================================================================
  */
 
+import { SLA_PROMISE } from '../utils/responseSla.js';
 import { MedicalCaseFormFields, bindMedicalCaseForm, prefillForm } from '../components/QuickCreate.js';
 import { medicalCaseService } from '../services/medicalCaseService.js';
 import { navigate } from '../router/router.js';
@@ -22,7 +23,7 @@ export const NewMedicalCaseView = {
       <div class="page-header">
         <div>
           <h1 class="page-title">${editing ? 'Editar caso médico' : 'Nuevo caso médico'}</h1>
-          <p class="page-subtitle">${editing ? 'Ajusta los datos antes de que CS Travel Group prepare la cotización.' : 'Registra una necesidad logística para tu paciente.'}</p>
+          <p class="page-subtitle">${editing ? 'Ajusta los datos antes de que CS Travel Group prepare la cotización.' : `Registra una necesidad logística para tu paciente. ${SLA_PROMISE} con la cotización.`}</p>
         </div>
         <a href="#/doctor/cases" class="btn btn--ghost">← Volver</a>
       </div>

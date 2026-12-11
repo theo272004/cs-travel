@@ -27,6 +27,7 @@ import { validateRequestForm, validateMedicalCaseForm } from '../utils/validator
 import { navigate } from '../router/router.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../utils/toast.js';
+import { SLA_PROMISE } from '../utils/responseSla.js';
 import { wireComboboxes } from './Combobox.js';
 
 /** Restringe los inputs [data-numeric] a solo dígitos (evita letras en nº personas). */
@@ -480,7 +481,7 @@ export function bindRequestForm(form, { onSuccess, editId } = {}) {
         // Confirmacion clara en pantalla. El toast cuelga de <body>, sobrevive al
         // refresco de la lista que hace onSuccess().
         showToast(
-          'Tu solicitud fue enviada. CS Travel Group preparará tu cotización y te avisaremos en la campana. Puedes seguir su avance en Mis solicitudes.',
+          `Tu solicitud fue enviada. ${SLA_PROMISE} con tu cotización y te avisamos en la campana. Puedes seguir su avance en Mis solicitudes.`,
           'success',
           { title: '¡Solicitud enviada!' }
         );
@@ -574,7 +575,7 @@ export function bindMedicalCaseForm(form, { onSuccess, editId } = {}) {
         await doctorService.recompute(doctorId);
         form.reset();
         showToast(
-          'Tu caso fue creado. CS Travel Group lo revisará y te enviará la cotización; te avisaremos en la campana. Puedes seguir su avance en Mis casos.',
+          `Tu caso fue creado. ${SLA_PROMISE} con la cotización y te avisamos en la campana. Puedes seguir su avance en Mis casos.`,
           'success',
           { title: '¡Caso creado!' }
         );
@@ -597,14 +598,14 @@ export function bindMedicalCaseForm(form, { onSuccess, editId } = {}) {
 const QUICK_CONFIG = {
   company: {
     title: 'Nueva solicitud de viaje',
-    subtitle: 'Completa los datos y nuestro equipo preparara tu cotizacion.',
+    subtitle: `Completa los datos y nuestro equipo prepara tu cotización. ${SLA_PROMISE}.`,
     submitLabel: 'Enviar solicitud',
     fields: RequestFormFields,
     fabLabel: 'Nueva solicitud',
   },
   doctor: {
     title: 'Nuevo caso médico',
-    subtitle: 'Registra una necesidad logística para tu paciente.',
+    subtitle: `Registra una necesidad logística para tu paciente. ${SLA_PROMISE} con la cotización.`,
     submitLabel: 'Crear caso',
     fields: MedicalCaseFormFields,
     fabLabel: 'Nuevo caso',

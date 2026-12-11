@@ -12,6 +12,7 @@
  * =============================================================================
  */
 
+import { SLA_PROMISE } from '../utils/responseSla.js';
 import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 
@@ -38,7 +39,7 @@ export function companyNextStep(request) {
   const S = {
     'solicitud enviada': {
       tone: 'wait', icon: 'clock', title: 'CS Travel Group está preparando tu cotización',
-      desc: 'Te avisamos en la campana cuando esté lista. Mientras tanto puedes corregir los datos del viaje.',
+      desc: `${SLA_PROMISE} y te avisamos en la campana cuando esté lista. Mientras tanto puedes corregir los datos del viaje.`,
       cta: 'Editar solicitud', href: `#/company/requests/new?edit=${request.id}`,
     },
     'cotizacion enviada': {
@@ -71,7 +72,7 @@ export function doctorNextStep(item) {
   const S = {
     'solicitud enviada': {
       tone: 'wait', icon: 'clock', title: 'CS Travel Group está preparando la cotización',
-      desc: `Armamos la logística del viaje de ${patient}. Te avisamos en la campana cuando esté lista.`,
+      desc: `Armamos la logística del viaje de ${patient}. ${SLA_PROMISE} y te avisamos en la campana cuando esté lista.`,
       cta: 'Editar caso', href: `#/doctor/cases/new?edit=${item.id}`,
     },
     'cotizacion enviada': hasMargin

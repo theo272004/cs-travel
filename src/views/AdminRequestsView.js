@@ -7,6 +7,7 @@ import { formatCurrency } from '../utils/formatCurrency.js';
 import { formatDate } from '../utils/formatDate.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { SectionTabs, bindSectionTabs } from '../components/SectionTabs.js';
+import { SlaChip, waitingMinutes, startSlaTicker, SLA_MINUTES } from '../utils/responseSla.js';
 
 let cachedItems = [];   // lista unificada de solicitudes + casos medicos
 let currentPage = 1;
@@ -16,6 +17,9 @@ const SORTERS = {
   recientes:     (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
   'fecha-viaje': (a, b) => new Date(a.date) - new Date(b.date),
   'mayor-valor': (a, b) => (b.value || 0) - (a.value || 0),
+  // Sin responder primero (la que más lleva esperando arriba), luego el resto.
+  espera: (a, b) => (waitingMinutes(b) ?? -1) - (waitingMinutes(a) ?? -1)
+    || new Date(b.createdAt) - new Date(a.createdAt),
 };
 
 const ALL_STATUSES = [...new Set([...STATUSES, ...MEDICAL_CASE_STATUSES])];
@@ -39,6 +43,7 @@ function UnifiedTable(items) {
       <td class="muted">${escapeHtml(item.route)}</td>
       <td>${formatDate(item.date)}</td>
       <td>${StatusBadge(item.status)}</td>
+      <td>${SlaChip(item) || '<span class="muted">—</span>'}</td>
       <td class="text-right"><strong>${formatCurrency(item.value || 0)}</strong></td>
       <td>
         <span class="badge priority--${escapeHtml(item.priority)}">
@@ -59,6 +64,7 @@ function UnifiedTable(items) {
             <th>Ruta</th>
             <th>Fecha viaje</th>
             <th>Estado</th>
+            <th title="Tiempo sin respuesta. La promesa es responder en ${SLA_MINUTES} minutos.">Espera</th>
             <th class="text-right">Valor</th>
             <th>Prioridad</th>
           </tr>
@@ -67,6 +73,27 @@ function UnifiedTable(items) {
       </table>
     </div>
   `;
+}
+
+/** Franja con cuántas esperan respuesta y cuántas ya pasaron la promesa. */
+function renderSlaSummary() {
+  const el = document.getElementById('req-sla-summary');
+  if (!el) return;
+  const waiting = cachedItems.map((i) => waitingMinutes(i)).filter((m) => m != null);
+  if (!waiting.length) {
+    el.innerHTML = `<span class="sla-summary__item sla-summary__item--ok">Todo respondido · promesa de ${SLA_MINUTES} min</span>`;
+    return;
+  }
+  const late = waiting.filter((m) => m >= SLA_MINUTES).length;
+  el.innerHTML = `
+    <span class="sla-summary__item">${waiting.length} sin responder</span>
+    ${late ? `<span class="sla-summary__item sla-summary__item--late">${late} pasaron los ${SLA_MINUTES} min</span>` : `<span class="sla-summary__item sla-summary__item--ok">Todas dentro de los ${SLA_MINUTES} min</span>`}
+    <button type="button" class="btn btn--ghost" id="req-sla-sort">Ver primero las que esperan</button>
+  `;
+  el.querySelector('#req-sla-sort')?.addEventListener('click', () => {
+    const sorter = document.getElementById('req-sort');
+    if (sorter) { sorter.value = 'espera'; sorter.dispatchEvent(new Event('change')); }
+  });
 }
 
 export const AdminRequestsView = {
@@ -126,6 +153,7 @@ export const AdminRequestsView = {
           <p class="page-subtitle">Solicitudes de empresas y casos medicos del sistema.</p>
         </div>
       </div>
+      <div class="sla-summary" id="req-sla-summary"></div>
 
       <section class="panel ops-table-panel">
         <div class="table-toolbar">
@@ -148,6 +176,7 @@ export const AdminRequestsView = {
           </select>
           <select id="req-sort" class="form__input table-toolbar__select">
             <option value="recientes">Más recientes</option>
+            <option value="espera">Sin responder primero</option>
             <option value="fecha-viaje">Fecha de viaje</option>
             <option value="mayor-valor">Mayor valor</option>
           </select>
@@ -228,6 +257,8 @@ export const AdminRequestsView = {
     pagerPrev.addEventListener('click', () => { if (currentPage > 1) { currentPage -= 1; applyFilters(); } });
     pagerNext.addEventListener('click', () => { currentPage += 1; applyFilters(); });
 
+    renderSlaSummary();
     applyFilters({ resetPage: true });
+    startSlaTicker();
   },
 };

@@ -1,6 +1,7 @@
 import { RequestFormFields, bindRequestForm, prefillForm } from '../components/QuickCreate.js';
 import { requestService } from '../services/requestService.js';
 import { navigate } from '../router/router.js';
+import { SLA_PROMISE } from '../utils/responseSla.js';
 
 export const NewRequestView = {
   async render(ctx) {
@@ -17,7 +18,7 @@ export const NewRequestView = {
             Volver a mis solicitudes
           </a>
           <h1 class="page-title">${editing ? 'Editar solicitud' : 'Nueva solicitud de viaje'}</h1>
-          <p class="page-subtitle">${editing ? 'Ajusta los datos antes de que CS Travel Group prepare tu cotización.' : 'Completa los datos y nuestro equipo preparara tu cotizacion.'}</p>
+          <p class="page-subtitle">${editing ? 'Ajusta los datos antes de que CS Travel Group prepare tu cotización.' : `Completa los datos y nuestro equipo prepara tu cotización. ${SLA_PROMISE}.`}</p>
         </div>
       </div>
 
