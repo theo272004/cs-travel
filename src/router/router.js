@@ -109,6 +109,8 @@ const routes = [
   { path: '#/company/dashboard', view: lazy(() => import('../views/CompanyDashboardView.js'), 'CompanyDashboardView'), auth: true, role: 'company', layout: 'app' },
   { path: '#/company/requests', view: lazy(() => import('../views/CompanyRequestsView.js'), 'CompanyRequestsView'), auth: true, role: 'company', layout: 'app' },
   { path: '#/company/partner', view: lazy(() => import('../views/CompanyPartnerView.js'), 'CompanyPartnerView'), auth: true, role: 'company', layout: 'app' },
+  // Maqueta del buscador (precios de ejemplo); el menú solo la muestra en el demo.
+  { path: '#/company/buscar', view: lazy(() => import('../views/CompanySearchView.js'), 'CompanySearchView'), auth: true, role: 'company', layout: 'app' },
   { path: '#/doctor/partner', view: lazy(() => import('../views/CompanyPartnerView.js'), 'CompanyPartnerView'), auth: true, role: 'doctor', layout: 'app' },
   { path: '#/company/requests/new', view: lazy(() => import('../views/NewRequestView.js'), 'NewRequestView'), auth: true, role: 'company', layout: 'app' },
   { path: '#/company/requests/:id', view: lazy(() => import('../views/RequestDetailView.js'), 'RequestDetailView'), auth: true, role: 'company', layout: 'app' },

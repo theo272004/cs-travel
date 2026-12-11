@@ -29,6 +29,7 @@ import logoCs from '../assets/logo-cs.png';
  * texto via currentColor. Reemplazan a los antiguos glifos unicode.
  */
 const NAV_ICONS = {
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>',
   handshake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 17l2 2a1 1 0 1 0 3-3"/><path d="M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="M21 3l1 11h-2"/><path d="M3 3L2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>',
@@ -66,6 +67,7 @@ const MENU_BY_ROLE = {
   company: [
     { label: 'Dashboard', hash: '#/company/dashboard', icon: 'dashboard' },
     { label: 'Mis solicitudes', hash: '#/company/requests', icon: 'plane', badge: true },
+    { label: 'Buscar y reservar', hash: '#/company/buscar', icon: 'search', demoOnly: true },
     { label: 'Mi convenio', hash: '#/company/partner', icon: 'handshake' },
     // "Nueva solicitud" se quitó del menú: el botón flotante "+" (abajo a la
     // derecha) hace exactamente lo mismo. La ruta #/company/requests/new sigue.
