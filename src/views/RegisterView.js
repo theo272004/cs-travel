@@ -12,11 +12,11 @@
  *     - izquierda (azul): una foto segun quien se registra, la escena de cada
  *       paso y, abajo, la ruta COL -> MUNDO con el avion y el indicador
  *       numerado de los pasos (los ya visitados se pueden tocar para volver);
- *     - derecha (blanca): "Paso N de 6", barra de progreso, la pregunta del
+ *     - derecha (blanca): "Paso N de 3", barra de progreso, la pregunta del
  *       paso con sus opciones y un pie fijo con la ayuda (WhatsApp y correo),
  *       Atras y el boton principal.
  *
- *     Perfil ─ Beneficio ─ Retorno|Ganancia ─ Proceso ─ Requisitos ─ Registro
+ *     Perfil ─ Beneficio ─ Registro   (recorrido corto; ver FLOW)
  *
  *   La primera parada pregunta quien se registra, porque de eso dependen los
  *   beneficios, el simulador, la foto y el formulario:
@@ -185,6 +185,16 @@ const PLANE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v
 
 const STEP_FORM = 5;
 const STEP_DOCS = 4;
+/**
+ * Recorrido corto (reunión del 10 dic 2026): Perfil → Beneficio → Registro.
+ * Retorno/Ganancia, Proceso y Requisitos siguen en el código pero ya no se
+ * recorren; los documentos se piden después, en el expediente del portal.
+ * Para volver al recorrido largo basta con [0, 1, 2, 3, 4, STEP_FORM].
+ */
+const FLOW = [0, 1, STEP_FORM];
+const flowPos = (i) => FLOW.indexOf(i);
+const stepAfter = (i) => FLOW[flowPos(i) + 1];
+const stepBefore = (i) => FLOW[flowPos(i) - 1];
 
 // ---------------------------------------------------------------------------
 // Datos
@@ -659,12 +669,12 @@ export const RegisterView = {
           <div class="register__main">
             <header class="register__top">
               <div class="register__top-row">
-                <span class="register__step-label" id="register-step-label">Paso 1 de 6 · Perfil</span>
+                <span class="register__step-label" id="register-step-label">Paso 1 de ${FLOW.length} · Perfil</span>
                 <button type="button" class="register__skip" data-intro-skip hidden>Ya lo conozco: registrarme</button>
               </div>
               <div class="register__progress" id="register-progress" aria-hidden="true" style="--p:0">
                 <span class="register__progress-fill"></span>
-                ${ALLY_TYPES.empresa.stops.map((_, i) => `<i class="${i === 0 ? 'is-current' : ''}"></i>`).join('')}
+                ${FLOW.map((_, i) => `<i class="${i === 0 ? 'is-current' : ''}"></i>`).join('')}
               </div>
             </header>
 
@@ -847,19 +857,21 @@ export const RegisterView = {
     /** Cabecera, progreso y pie segun el paso. */
     const paintNav = () => {
       const i = current;
-      const n = type().stops.length;
+      const pos = flowPos(i);
+      const n = FLOW.length;
       panel.dataset.step = String(i);
-      stepLabel.textContent = `Paso ${i + 1} de ${n} · ${type().stops[i]}`;
-      progress.style.setProperty('--p', String(i / (n - 1)));
+      stepLabel.textContent = `Paso ${pos + 1} de ${n} · ${type().stops[i]}`;
+      progress.style.setProperty('--p', String(pos / (n - 1)));
       progressDots.forEach((d, k) => {
-        d.classList.toggle('is-done', k < i);
-        d.classList.toggle('is-current', k === i);
+        d.classList.toggle('is-done', k < pos);
+        d.classList.toggle('is-current', k === pos);
       });
       flight.reach(reached);
 
       // "Ya lo conozco" solo tiene sentido en los pasos explicativos intermedios:
       // lo unico imprescindible es saber quien se registra.
-      skipBtn.hidden = i === 0 || i >= STEP_DOCS;
+      // Con el recorrido corto el paso siguiente ya es el formulario.
+      skipBtn.hidden = i === 0 || i >= STEP_DOCS || stepAfter(i) === STEP_FORM;
       prevBtn.hidden = i === 0;
       // En Requisitos, en escritorio, el boton grande del contenido reemplaza
       // al del pie (lo oculta la hoja de estilos). En celular es al reves: el
@@ -868,7 +880,7 @@ export const RegisterView = {
       submitBtn.hidden = i !== STEP_FORM;
       const needsPick = i === 0 && !picks.ally;
       nextBtn.disabled = needsPick;
-      nextBtn.querySelector('span').textContent = needsPick ? 'Elige una opción' : i === STEP_DOCS ? 'Registrarme' : 'Siguiente';
+      nextBtn.querySelector('span').textContent = needsPick ? 'Elige una opción' : stepAfter(i) === STEP_FORM ? 'Registrarme' : 'Siguiente';
     };
 
     /** Cambia la pantalla de la derecha (recorrido o formulario). */
@@ -895,7 +907,7 @@ export const RegisterView = {
     };
 
     const go = (i) => {
-      if (boarding || i === current || i < 0 || i > STEP_FORM) return;
+      if (boarding || i === current || !FLOW.includes(i)) return;
       if (i > 0 && !picks.ally) return; // primero, quien se registra
       const dir = i > current ? 'next' : 'prev';
       if (i === STEP_FORM) prepareForm();
@@ -1151,8 +1163,8 @@ export const RegisterView = {
 
     // --- Navegacion ------------------------------------------------------------
 
-    nextBtn.addEventListener('click', () => go(current + 1));
-    prevBtn.addEventListener('click', () => go(current - 1));
+    nextBtn.addEventListener('click', () => go(stepAfter(current)));
+    prevBtn.addEventListener('click', () => go(stepBefore(current)));
     skipBtn.addEventListener('click', () => go(STEP_FORM));
     form.querySelector('[data-change-ally]').addEventListener('click', () => go(0));
 
@@ -1184,8 +1196,8 @@ export const RegisterView = {
       // Dentro del formulario las flechas son de sus controles (p. ej. el
       // desplegable de colaboradores), no cambian de paso.
       if (typing || (current === STEP_FORM && form.contains(event.target))) return;
-      if (event.key === 'ArrowRight' && current < STEP_FORM) go(current + 1);
-      if (event.key === 'ArrowLeft' && current > 0) go(current - 1);
+      if (event.key === 'ArrowRight' && current < STEP_FORM) go(stepAfter(current));
+      if (event.key === 'ArrowLeft' && current > 0) go(stepBefore(current));
     };
     document.addEventListener('keydown', onKey);
 
