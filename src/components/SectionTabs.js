@@ -24,6 +24,7 @@ export const SECTIONS = {
     { label: 'Tablero', hash: '#/admin/kanban' },
     { label: 'Cotizaciones', hash: '#/admin/quotes' },
     { label: 'Solicitudes web', hash: '#/admin/leads' },
+    { label: 'Recorrido', hash: '#/admin/recorrido' },
   ],
   aliados: [
     { label: 'Solicitudes de alta', hash: '#/admin/allies' },
