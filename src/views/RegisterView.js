@@ -57,7 +57,7 @@ import { isDeployedBundle } from '../utils/env.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { TIERS } from '../components/AlliedValue.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
-import { PERSON_TYPES, ACCESS_DAYS, PROGRAM_PLANS, requiredDocs } from '../utils/allyOnboarding.js';
+import { PERSON_TYPES, ACCESS_DAYS, PROGRAM_PLANS, requiredDocs, ENTRY_OPTIONS, readEntryParam } from '../utils/allyOnboarding.js';
 import { tween, prefersReducedMotion, EASE_FLIGHT } from '../components/AllyFlight.js';
 
 /** Version de los textos legales aceptados (igual a la de la landing). */
@@ -530,9 +530,10 @@ function renderIntro() {
           <h2 tabindex="-1">¿Quién se registra?</h2>
           <p class="register__slide-lead">Los beneficios cambian según quién eres. Elige y seguimos.</p>
           <div class="register__profiles" role="group" aria-label="Quién se registra">
-            ${Object.entries(ALLY_TYPES).map(([key, t], i) => `
-              <button type="button" class="register__profile" data-pick-ally="${escapeHtml(key)}" aria-pressed="false" style="--k:${i}">
-                <span class="register__profile-icon">${icon(key)}</span>
+            ${ENTRY_OPTIONS.map((t, i) => `
+              <button type="button" class="register__profile" data-pick-ally="${escapeHtml(t.ally)}" data-pick-entry="${escapeHtml(t.key)}" data-pick-plan="${escapeHtml(t.plan)}" aria-pressed="false" style="--k:${i}">
+                <span class="register__profile-tip">${escapeHtml(t.tip)}</span>
+                <span class="register__profile-icon">${icon(t.icon)}</span>
                 <span class="register__profile-text">
                   <strong>${t.label}</strong>
                   <span>${t.hint}</span>
@@ -804,7 +805,7 @@ export const RegisterView = {
     const closeBtn = panel.querySelector('.register__close');
     const pass = document.getElementById('register-pass');
     const origin = readOrigin();
-    const picks = { ally: '', channel: '', personType: 'juridica', practice: '' };
+    const picks = { ally: '', entry: '', plan: '', channel: '', personType: 'juridica', practice: '' };
     let current = 0;
     let reached = 0; // paso mas lejano visitado: hasta ahi se puede volver tocando el indicador
     let boarding = false;
@@ -962,11 +963,13 @@ export const RegisterView = {
       document.getElementById('scene-docs').innerHTML = renderDocFan(pt);
     };
 
-    const setAlly = (key) => {
+    const setAlly = (key, entry = key, plan = '') => {
       const changed = picks.ally !== key;
       picks.ally = key;
+      picks.entry = entry;
+      picks.plan = key === 'medico' ? '' : plan;
       panel.dataset.ally = key;
-      intro.querySelectorAll('[data-pick-ally]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pickAlly === key)));
+      intro.querySelectorAll('[data-pick-ally]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.pickEntry || b.dataset.pickAlly) === entry)));
       info.querySelectorAll('[data-profile]').forEach((el) => el.classList.toggle('is-picked', el.dataset.profile === key));
       showPhoto(key);
       flight.setLabels(type().stops);
@@ -997,7 +1000,7 @@ export const RegisterView = {
       const ally = event.target.closest('[data-pick-ally]');
       if (ally) {
         const first = !picks.ally;
-        setAlly(ally.dataset.pickAlly);
+        setAlly(ally.dataset.pickAlly, ally.dataset.pickEntry || ally.dataset.pickAlly, ally.dataset.pickPlan || '');
         // La primera eleccion avanza sola: es la unica pregunta de esta pantalla.
         if (first) setTimeout(() => { if (current === 0) go(1); }, prefersReducedMotion() ? 0 : 420);
         return;
@@ -1115,6 +1118,9 @@ export const RegisterView = {
     /** Lo elegido en el recorrido llega marcado al formulario y al pase. */
     function prepareForm() {
       if (picks.ally !== 'medico' && picks.channel) form.querySelector(`input[name="channel"][value="${picks.channel}"]`).checked = true;
+      // La opcion de la primera pantalla (Empresa o Bienestar) llega como plan marcado.
+      const plan = picks.ally !== 'medico' && picks.plan && form.querySelector(`input[name="programPlan"][value="${picks.plan}"]`);
+      if (plan) plan.checked = true;
       form.querySelector(`input[name="personType"][value="${picks.personType}"]`).checked = true;
       applyPersonType(picks.personType);
       paintClase();
@@ -1167,6 +1173,10 @@ export const RegisterView = {
     prevBtn.addEventListener('click', () => go(stepBefore(current)));
     skipBtn.addEventListener('click', () => go(STEP_FORM));
     form.querySelector('[data-change-ally]').addEventListener('click', () => go(0));
+
+    // Llegada desde un boton del sitio con ?perfil=: la opcion entra ya elegida.
+    const entryFromUrl = readEntryParam();
+    if (entryFromUrl) intro.querySelector(`[data-pick-entry="${entryFromUrl}"]`)?.click();
 
     /** Algo escrito o marcado en el formulario (lo que viene del recorrido no cuenta). */
     const formHasData = () => [...new FormData(form).entries()]

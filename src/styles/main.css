@@ -10001,8 +10001,13 @@ select.form__input:hover {
   font-size: 0.88rem;
   color: var(--gray-500, #667386);
 }
-.login__signup a { color: #0058c1; font-weight: 700; text-decoration: none; }
-.login__signup a:hover { text-decoration: underline; }
+.login__signup p { margin: 0 0 10px; }
+/* Registro visible (reunión del 20 dic 2026): botón del mismo ancho que «Iniciar sesión». */
+.login__signup .login__signup-btn {
+  justify-content: center; border: 1.5px solid #0058c1; background: #fff; color: #0058c1;
+  font-weight: 700; text-decoration: none;
+}
+.login__signup .login__signup-btn:hover { background: #eef4ff; }
 
 /* Registro de aliados (#/registro): sus estilos viven en src/styles/register.css
    (los importa src/views/RegisterView.js, despues de este archivo). */

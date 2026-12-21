@@ -122,10 +122,10 @@ export const LoginView = {
             </button>
 
             <!-- Alta de aliados: el camino de entrada de una empresa o un medico nuevo. -->
-            <p class="login__signup">
-              &iquest;Tu empresa o tu consulta todav&iacute;a no es aliada?
-              <a href="#/registro">Reg&iacute;strate aqu&iacute;</a>
-            </p>
+            <div class="login__signup">
+              <p>&iquest;Todav&iacute;a no tienes usuario? Reg&iacute;strate sin costo como empresa, bienestar empresarial o m&eacute;dico.</p>
+              <a class="btn btn--block login__signup-btn" href="#/registro">Crear mi cuenta de aliado</a>
+            </div>
           </form>
         </div>
 

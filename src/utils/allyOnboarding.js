@@ -101,6 +101,37 @@ export const PROGRAM_PLANS = [
 ];
 export const programPlanLabel = (v) => PROGRAM_PLANS.find((p) => p.value === v)?.label || '';
 
+/**
+ * Opciones de la primera pantalla (reunion con Andres, 20 dic 2026): Empresa,
+ * Bienestar empresarial y Medico o clinica, cada una con un globito que dice en
+ * que se diferencia. Las dos de empresa usan el mismo recorrido (ALLY_TYPES.empresa)
+ * y solo cambian el plan que llega marcado al formulario (PROGRAM_PLANS).
+ * El sitio puede abrir el registro con una ya elegida: #/registro?perfil=medico.
+ */
+export const ENTRY_OPTIONS = [
+  { key: 'empresa', ally: 'empresa', plan: 'combo', icon: 'empresa', label: 'Empresa',
+    hint: 'Gestionamos los viajes de trabajo de tu empresa y, además, el beneficio para tu gente.',
+    tip: 'Viajes de la empresa + beneficio' },
+  { key: 'bienestar', ally: 'empresa', plan: 'bienestar', icon: 'people', label: 'Bienestar empresarial',
+    hint: 'Solo el beneficio de viajes para tus directivos, tu equipo o tu comunidad.',
+    tip: 'Solo el beneficio' },
+  { key: 'medico', ally: 'medico', plan: '', icon: 'medico', label: 'Médico o clínica',
+    hint: 'Logística de viaje completa para tus pacientes, con tu margen.',
+    tip: 'El viaje de tus pacientes' },
+];
+
+/** Lee ?perfil= del hash o de la URL. Solo acepta las claves de ENTRY_OPTIONS. */
+export function readEntryParam(hash = (typeof window !== 'undefined' ? window.location.hash : ''), search = (typeof window !== 'undefined' ? window.location.search : '')) {
+  for (const q of [String(hash).split('?')[1] || '', search]) {
+    if (!q) continue;
+    const v = new URLSearchParams(q).get('perfil');
+    const hit = ENTRY_OPTIONS.find((o) => o.key === String(v || '').trim().toLowerCase());
+    if (hit) return hit.key;
+  }
+  return '';
+}
+
+
 /** Dias que dura el acceso temporal para completar el expediente (reunion del 2 oct 2026). */
 export const ACCESS_DAYS = 7;
 
