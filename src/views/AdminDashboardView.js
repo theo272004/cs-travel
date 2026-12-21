@@ -53,7 +53,7 @@ function requestDrawerBody(r, t) {
         ${(r.estimatedCost || r.estimatedSavings || r.estimatedReturn) ? drawerGroup('Costos y beneficios') : ''}
         ${r.estimatedCost ? `<div><dt>Costo estimado</dt><dd><strong>${formatCurrency(r.estimatedCost)}</strong></dd></div>` : ''}
         ${r.estimatedSavings ? `<div><dt>Ahorro estimado</dt><dd class="text-green">${formatCurrency(r.estimatedSavings)}</dd></div>` : ''}
-        ${r.estimatedReturn ? `<div><dt>Retorno estimado</dt><dd class="text-amber">${formatCurrency(r.estimatedReturn)}</dd></div>` : ''}
+        ${r.estimatedReturn ? `<div><dt>Cashback estimado</dt><dd class="text-amber">${formatCurrency(r.estimatedReturn)}</dd></div>` : ''}
         ${(r.quoteDetails || r.clientNotes || r.observations) ? drawerGroup('Detalle y notas') : ''}
         ${drawerRow('Detalle de cotización', r.quoteDetails)}
         ${drawerRow('Notas de CS Travel Group', r.clientNotes)}

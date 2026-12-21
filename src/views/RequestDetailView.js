@@ -120,7 +120,7 @@ export const RequestDetailView = {
             ${request.bookingReferenceCost > 0 ? `<div><dt>Referencia de mercado</dt><dd>${formatWithUsd(request.bookingReferenceCost)}</dd></div>` : ''}
             <div><dt>Costo estimado CS Travel Group</dt><dd><strong>${formatWithUsd(request.estimatedCost)}</strong></dd></div>
             <div><dt>Ahorro estimado</dt><dd class="text-green">${formatWithUsd(request.estimatedSavings)}</dd></div>
-            <div><dt>Retorno estimado</dt><dd class="text-amber">${formatWithUsd(request.estimatedReturn)}</dd></div>
+            <div><dt>Cashback estimado</dt><dd class="text-amber">${formatWithUsd(request.estimatedReturn)}</dd></div>
             ${isAdmin ? `<div><dt>Margen CS Travel Group</dt><dd>${formatCurrency(request.csTravelMargin)}</dd></div>` : ''}
             <div class="detail-list__full"><dt>Detalle de cotizacion</dt><dd>${escapeHtml(request.quoteDetails) || '<span class="muted">Pendiente</span>'}</dd></div>
             <div class="detail-list__full"><dt>Notas de CS Travel Group</dt><dd>${escapeHtml(request.clientNotes) || '<span class="muted">Sin notas visibles</span>'}</dd></div>
@@ -316,7 +316,7 @@ function renderAdminPanel(request) {
               <input type="number" name="estimatedSavings" class="form__input" value="${escapeHtml(request.estimatedSavings)}" min="0" />
             </div>
             <div class="form__group">
-              <label class="form__label">Retorno estimado</label>
+              <label class="form__label">Cashback estimado</label>
               <input type="number" name="estimatedReturn" class="form__input" value="${escapeHtml(request.estimatedReturn)}" min="0" />
             </div>
             <div class="form__group form__group--full">

@@ -118,7 +118,7 @@ export const ALLY_TYPES = {
   empresa: {
     label: 'Empresa',
     hint: 'Beneficios de viaje para tus directivos, tu equipo o tu comunidad.',
-    stops: ['Perfil', 'Beneficio', 'Retorno', 'Proceso', 'Requisitos', 'Registro'],
+    stops: ['Perfil', 'Beneficio', 'Cashback', 'Proceso', 'Requisitos', 'Registro'],
     passNo: 'EMPRESA',
   },
   medico: {
@@ -167,7 +167,7 @@ const MED_MARGIN = { min: 5, max: 25, start: 15 };
 
 const PERKS = {
   empresa: [
-    { key: 'empresa', title: 'Tu empresa', text: 'Un retorno por cada reserva de tu red, pagado cada quincena y visible en tu dashboard.', icon: 'ret' },
+    { key: 'empresa', title: 'Tu empresa', text: 'Cashback por cada reserva de tu red, pagado cada quincena y visible en tu dashboard.', icon: 'ret' },
     { key: 'ejecutivo', title: 'Directivos', text: FAMILY_RATES, icon: 'star' },
     { key: 'colaboradores', title: 'Colaboradores', text: 'Tarifas preferenciales y financiación sin intereses para sus viajes personales.', icon: 'people' },
     { key: 'comunidad', title: 'Clientes y comunidad', text: 'Un enlace con tu código: tarifas más económicas que las OTAs y promociones.', icon: 'link' },
@@ -397,7 +397,7 @@ function renderScenes() {
       <section class="register__scene" data-scene="1" inert>
         <p class="register__eyebrow" data-for="empresa">CS Allied Value Partnership</p>
         <p class="register__eyebrow" data-for="medico">Aliado médico</p>
-        <h2 class="register__title" data-for="empresa">Tu empresa viaja <em>con retorno</em></h2>
+        <h2 class="register__title" data-for="empresa">Tu empresa viaja <em>con cashback</em></h2>
         <h2 class="register__title" data-for="medico">Tu consulta, con el <em>viaje resuelto</em></h2>
         <p class="register__lead" data-for="empresa">
           Un programa de bienestar empresarial y fidelización: le das a tu red beneficios de viaje
@@ -412,14 +412,14 @@ function renderScenes() {
       </section>
 
       <section class="register__scene" data-scene="2" inert>
-        <p class="register__eyebrow" data-for="empresa">Tu retorno</p>
+        <p class="register__eyebrow" data-for="empresa">Tu cashback</p>
         <p class="register__eyebrow" data-for="medico">Tu ganancia</p>
         <div class="scene-return" data-for="empresa">
           <p class="scene-return__pct"><strong id="scene-pct">${Math.round(start.pct * 100)}</strong><span>%</span></p>
           <p class="scene-return__tier">Tramo <strong id="scene-tier">${start.name}</strong></p>
           <p class="scene-return__lead">de nuestra utilidad neta por cada viaje que compra tu red, liquidado cada quincena.</p>
         </div>
-        <div class="scene-ladder" data-for="empresa" role="img" aria-label="Tramos de retorno: 25, 30, 35 y 40 por ciento">
+        <div class="scene-ladder" data-for="empresa" role="img" aria-label="Tramos de cashback: 25, 30, 35 y 40 por ciento">
           ${TIERS.map((t) => `
             <div class="scene-ladder__col ${t.key === start.key ? 'is-current' : ''}" data-ladder="${escapeHtml(t.key)}" style="--h:${Math.round((t.pct / 0.4) * 100)}%">
               <span class="scene-ladder__bar"><em>${Math.round(t.pct * 100)}%</em></span>

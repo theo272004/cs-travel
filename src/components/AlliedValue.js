@@ -285,7 +285,7 @@ export function renderReturnsAnalytics(refs = [], company = null) {
           <strong class="text-green">${formatWithUsd(opSavings)}</strong>
         </div>
         <div class="av-op-strip__item">
-          <span class="av-op-strip__lbl">Retorno de tu operación</span>
+          <span class="av-op-strip__lbl">Cashback de tu operación</span>
           <strong class="text-green">${formatWithUsd(opReturn)}</strong>
         </div>
       </div>` : '';
@@ -297,8 +297,8 @@ export function renderReturnsAnalytics(refs = [], company = null) {
         <div class="av-hero av-hero--solo">
           <div class="av-hero__main">
             <span class="av-hero__label">
-              Ganancia por referidos · retorno neto
-              ${infoBtn({ target: '#av-formula-detail', title: 'Cómo se calcula tu retorno' })}
+              Ganancia por referidos · cashback neto
+              ${infoBtn({ target: '#av-formula-detail', title: 'Cómo se calcula tu cashback' })}
             </span>
             <strong class="av-hero__value">${formatWithUsd(returnTotal)}</strong>
             <span class="av-hero__tier">
@@ -309,14 +309,14 @@ export function renderReturnsAnalytics(refs = [], company = null) {
         </div>
 
         <div class="av-tiers">
-          <span class="av-tiers__label">Tu escalón de retorno (por volumen quincenal)</span>
+          <span class="av-tiers__label">Tu escalón de cashback (por volumen quincenal)</span>
           <div class="av-tiers__ladder">${ladder}</div>
         </div>
       </div>
 
       <!-- Desglose oculto: se muestra al tocar el "?" del retorno. -->
       <div id="av-formula-detail" hidden>
-        <p>Tu retorno se calcula sobre la <b>Utilidad Neta de la Operación (UNC)</b>, no sobre la venta bruta:</p>
+        <p>Tu cashback se calcula sobre la <b>Utilidad Neta de la Operación (UNC)</b>, no sobre la venta bruta:</p>
         <ul class="av-formula__list">
           <li><span>Comisión bruta</span><b>${formatCurrency(Math.round(grossTotal))}</b></li>
           <li class="is-sub"><span>− IVA (19%)</span><b>−${formatCurrency(Math.round(ivaTotal))}</b></li>
@@ -331,7 +331,7 @@ export function renderReturnsAnalytics(refs = [], company = null) {
       <div class="av-grid">
         <div class="panel panel--av-chart panel--doctor-chart">
           <div class="panel__header">
-            <h2 class="panel__title">Retorno por período</h2>
+            <h2 class="panel__title">Cashback por período</h2>
             <select id="av-returns-range" class="form__input generated-range" aria-label="Rango de tiempo">
               <option value="monthly">Mensual (${new Date().getFullYear()})</option>
               <option value="daily">Diario (este mes)</option>
@@ -377,7 +377,7 @@ export function renderReturnsAnalytics(refs = [], company = null) {
           <div class="modal__header">
             <div>
               <h2 class="modal__title" id="av-day-title">Detalle del período</h2>
-              <p class="modal__subtitle" id="av-day-sub">Desglose de retorno por operación</p>
+              <p class="modal__subtitle" id="av-day-sub">Desglose de cashback por operación</p>
             </div>
             <button type="button" class="modal__close" data-action="av-day-close" aria-label="Cerrar">✕</button>
           </div>
@@ -407,11 +407,11 @@ function openReturnsDetail(label) {
 
   document.getElementById('av-day-title').textContent = returnsPeriodTitle(label, returnsMode);
   document.getElementById('av-day-sub').textContent =
-    `${count} ${count === 1 ? 'operación' : 'operaciones'} · desglose de retorno`;
+    `${count} ${count === 1 ? 'operación' : 'operaciones'} · desglose de cashback`;
   document.getElementById('av-day-body').innerHTML = `
     <div class="period-detail__summary">
       <div class="period-detail__hero">
-        <span class="period-detail__hero-label">Retorno del período</span>
+        <span class="period-detail__hero-label">Cashback del período</span>
         <strong class="period-detail__hero-value">${formatCurrency(group.total)}</strong>
       </div>
       <div class="period-detail__stats">
@@ -421,7 +421,7 @@ function openReturnsDetail(label) {
         </div>
         <div class="period-stat">
           <span class="period-stat__value">${formatCurrency(avg)}</span>
-          <span class="period-stat__label">Retorno promedio</span>
+          <span class="period-stat__label">Cashback promedio</span>
         </div>
         <div class="period-stat">
           <span class="period-stat__value">${formatCurrency(managed)}</span>
@@ -584,7 +584,7 @@ export function renderTrackingTable(refs = []) {
               <th>Cliente referido</th>
               <th>Fecha</th>
               <th>Estado de la gestión</th>
-              <th>Tu retorno estimado</th>
+              <th>Tu cashback estimado</th>
             </tr>
           </thead>
           <tbody id="av-track-tbody">${rows}</tbody>

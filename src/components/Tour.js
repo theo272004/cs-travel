@@ -214,7 +214,7 @@ export const TOURS = {
     steps: [
       TIMELINE('La línea de tiempo muestra la etapa en la que está la solicitud.'),
       { panel: 'Datos del viaje', title: 'Datos del viaje', text: 'Lo que pidió el cliente: ruta, fechas, pasajeros y tipo de servicio.' },
-      { panel: 'Costos y beneficios', title: 'Costos y beneficios', text: 'El costo del viaje, el ahorro del cliente y el retorno que genera para la empresa aliada.' },
+      { panel: 'Costos y beneficios', title: 'Costos y beneficios', text: 'El costo del viaje, el ahorro del cliente y el cashback que genera para la empresa aliada.' },
       { panel: 'Gestion', title: 'Gestión', text: 'Arriba, lo que el cliente verá en su cotización; abajo, lo de uso interno (tu margen y observaciones), que nunca se le muestra. Al guardar la cotización, pasa sola a «cotización enviada».' },
       { sel: 'a[href^="#/admin/quotes?from=request"]', title: 'Itinerario en PDF', text: 'Abre el constructor de cotizaciones con los datos de esta solicitud para generar el itinerario en PDF.' },
     ],
@@ -458,12 +458,12 @@ export const TOURS = {
     title: 'Tu panel',
     intro: {
       que: 'El panel de tu empresa como aliada de CS Travel Group.',
-      para: 'Ver el retorno que genera tu empresa, seguir a tus clientes referidos y compartir tu beneficio.',
-      como: 'Mira tu retorno arriba, comparte tu código desde el Centro de beneficios y pide un viaje con el botón +.',
+      para: 'Ver el cashback que genera tu empresa, seguir a tus clientes referidos y compartir tu beneficio.',
+      como: 'Mira tu cashback arriba, comparte tu código desde el Centro de beneficios y pide un viaje con el botón +.',
     },
     steps: [
       SIDEBAR,
-      { panel: 'Retorno por', title: 'Tu retorno', text: 'Lo que tu empresa gana por los viajes de tu equipo y de tu comunidad, mes a mes. Toca una barra para ver el detalle.' },
+      { panel: 'Cashback por', title: 'Tu cashback', text: 'Lo que tu empresa gana por los viajes de tu equipo y de tu comunidad, mes a mes. Toca una barra para ver el detalle.' },
       { panel: 'Ahorro de tu comunidad', title: 'Ahorro de tu comunidad', text: 'Cuánto ahorra tu comunidad con tarifas más económicas que las OTAs.' },
       { panel: 'Clientes referidos', title: 'Referidos en vivo', text: 'Las personas que llegaron por tu empresa y la etapa en la que va cada una.' },
       { panel: 'Centro de beneficios', title: 'Comparte tu beneficio', text: 'Tu código y tu enlace para compartir por WhatsApp o correo.' },

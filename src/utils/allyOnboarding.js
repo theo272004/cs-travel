@@ -96,7 +96,7 @@ export const allyStatus = (s) => ALLY_STATUS[s] || { label: s || '-', allyLabel:
 
 /** Lo que contrata la empresa. El acceso al portal es el mismo en ambos (Andres, 28 sep 2026). */
 export const PROGRAM_PLANS = [
-  { value: 'bienestar', label: 'Bienestar empresarial', hint: 'Panel, códigos y retorno para tu red' },
+  { value: 'bienestar', label: 'Bienestar empresarial', hint: 'Panel, códigos y cashback para tu red' },
   { value: 'combo', label: 'Bienestar + logística', hint: 'También gestionamos los viajes de tu empresa' },
 ];
 export const programPlanLabel = (v) => PROGRAM_PLANS.find((p) => p.value === v)?.label || '';
@@ -183,7 +183,7 @@ export const DOCUMENTS = [
   {
     type: 'banco',
     title: { juridica: 'Certificación bancaria de la empresa', natural: 'Tu certificación bancaria' },
-    hint: 'Es la cuenta donde recibirás tu retorno. Debe estar a nombre del titular del convenio.',
+    hint: 'Es la cuenta donde recibirás tu cashback. Debe estar a nombre del titular del convenio.',
     maxAgeDays: 30,
     for: ['juridica', 'natural'],
   },

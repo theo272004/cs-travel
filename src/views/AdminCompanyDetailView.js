@@ -404,7 +404,7 @@ export const AdminCompanyDetailView = {
             <input type="number" name="estimatedSavings" class="form__input" value="${escapeHtml(company.estimatedSavings)}" min="0" readonly />
           </div>
           <div class="form__group">
-            <label class="form__label">Retorno estimado <span class="form__hint-inline">(auto)</span></label>
+            <label class="form__label">Cashback estimado <span class="form__hint-inline">(auto)</span></label>
             <input type="number" name="estimatedReturn" class="form__input" value="${escapeHtml(company.estimatedReturn)}" min="0" readonly />
           </div>
 

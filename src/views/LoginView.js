@@ -156,7 +156,7 @@ export const LoginView = {
               <path d="M19 19V4"/>
               <path d="m17 2 2 2 2-2"/>
             </svg>
-            <strong>Retorno medible</strong>
+            <strong>Cashback medible</strong>
             <p>Convertimos tus viajes en ingresos.</p>
           </div>
           <div class="login__benefit">

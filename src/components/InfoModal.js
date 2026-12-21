@@ -79,9 +79,9 @@ const TOPICS = {
     `,
   },
   'empresa-retorno': {
-    title: '¿Cómo se calcula tu retorno?',
+    title: '¿Cómo se calcula tu cashback?',
     html: `
-      <p>Tu retorno se calcula sobre la <b>Utilidad Neta de la Operación (UNC)</b>, no sobre la venta bruta:</p>
+      <p>Tu cashback se calcula sobre la <b>Utilidad Neta de la Operación (UNC)</b>, no sobre la venta bruta:</p>
       <ol>
         <li>Se parte de la <b>comisión bruta</b> de la operación.</li>
         <li>Se restan <b>IVA</b>, <b>costos de pasarela de pago</b> y <b>costos operativos</b> → así queda la <b>Utilidad Neta (UNC)</b>.</li>
