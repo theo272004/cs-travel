@@ -47,7 +47,7 @@ export const LoginView = {
 
           <div class="login__welcome">
             <h2>Empieza gratis como aliado</h2>
-            <p>Regístrate sin costo como empresa, bienestar empresarial o médico y gestiona cada viaje en un solo lugar.</p>
+            <p>Regístrate sin costo y empieza en minutos.</p>
           </div>
 
           <!-- Acción principal: crear cuenta de aliado -->

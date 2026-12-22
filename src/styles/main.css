@@ -827,15 +827,14 @@ input[type="date"].form__input::-webkit-calendar-picker-indicator:hover { opacit
   z-index: -3;
   background-image: url("../assets/login-bg.webp");
   background-size: cover;
-  background-position: center;
-  transform: scale(1.02);
+  background-position: center 40%;
 }
 .login::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: transparent;
+  background: linear-gradient(180deg, rgba(3, 27, 52, 0.56) 0%, rgba(3, 27, 52, 0.44) 45%, rgba(3, 27, 52, 0.84) 100%);
 }
 .login__masthead {
   position: absolute;
