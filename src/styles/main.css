@@ -825,7 +825,7 @@ input[type="date"].form__input::-webkit-calendar-picker-indicator:hover { opacit
   position: absolute;
   inset: 0;
   z-index: -3;
-  background-image: url("../assets/login-bg.png");
+  background-image: url("../assets/login-bg.webp");
   background-size: cover;
   background-position: center;
   transform: scale(1.02);
@@ -9992,7 +9992,7 @@ select.form__input:hover {
 }
 
 
-/* Alta de aliados desde el login: entrada de una empresa que aun no es aliada. */
+/* Alta de aliados desde el login: acción principal arriba, acceso de usuarios existentes debajo. */
 .login__signup {
   margin: 18px 0 0;
   padding-top: 16px;
@@ -10001,13 +10001,48 @@ select.form__input:hover {
   font-size: 0.88rem;
   color: var(--gray-500, #667386);
 }
-.login__signup p { margin: 0 0 10px; }
-/* Registro visible (reunión del 20 dic 2026): botón del mismo ancho que «Iniciar sesión». */
-.login__signup .login__signup-btn {
-  justify-content: center; border: 1.5px solid #0058c1; background: #fff; color: #0058c1;
-  font-weight: 700; text-decoration: none;
+.login__signup--top {
+  margin: 0 0 18px;
+  padding-top: 0;
+  border-top: 0;
 }
-.login__signup .login__signup-btn:hover { background: #eef4ff; }
+.login__create-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 800;
+  box-shadow: 0 12px 26px -10px rgba(255, 210, 31, 0.65);
+}
+.login__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 16px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-500, #667386);
+}
+.login__divider::before,
+.login__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(10, 37, 64, 0.12);
+}
+.login__signin-btn {
+  justify-content: center;
+  border: 1.5px solid #062b55;
+  background: #062b55;
+  color: #fff;
+  font-weight: 700;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.login__signin-btn:hover {
+  background: #0f5ea8;
+  border-color: #0f5ea8;
+}
 
 /* Registro de aliados (#/registro): sus estilos viven en src/styles/register.css
    (los importa src/views/RegisterView.js, despues de este archivo). */

@@ -877,7 +877,7 @@ a.ev-acclist__row:hover { background: #f5f9ff; text-decoration: none; }
 }
 .eg::before {
   content: ''; position: fixed; inset: 0; z-index: -2;
-  background: url("../assets/login-bg.png") center / cover no-repeat, #061a55;
+  background: url("../assets/login-bg.webp") center / cover no-repeat, #061a55;
   transform: scale(1.02);
 }
 .eg::after {

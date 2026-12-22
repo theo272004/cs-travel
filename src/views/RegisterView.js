@@ -369,7 +369,7 @@ function renderScenes() {
     <div class="register__stage">
       <section class="register__scene is-active" data-scene="0">
         <p class="register__eyebrow">Programa de aliados CS Travel Group</p>
-        <h1 class="register__title" id="register-title">Los viajes de tu red, convertidos <em>en ingresos</em></h1>
+        <h1 class="register__title" id="register-title">Convierte los viajes de tu red <em>en beneficios</em></h1>
         <p class="register__lead">
           Empresas y médicos le dan a su red un servicio de viaje completo y reciben un ingreso
           por cada reserva. Nosotros operamos todo. Cuéntanos quién eres y te mostramos tu programa.
@@ -390,7 +390,7 @@ function renderScenes() {
         <ul class="register__terms" aria-label="Condiciones">
           <li>Sin inversión inicial</li>
           <li>Sin mínimos de volumen</li>
-          <li>Sin permanencia</li>
+          <li>Respaldado por contrato</li>
         </ul>
       </section>
 
@@ -532,10 +532,12 @@ function renderIntro() {
           <div class="register__profiles" role="group" aria-label="Quién se registra">
             ${ENTRY_OPTIONS.map((t, i) => `
               <button type="button" class="register__profile" data-pick-ally="${escapeHtml(t.ally)}" data-pick-entry="${escapeHtml(t.key)}" data-pick-plan="${escapeHtml(t.plan)}" aria-pressed="false" style="--k:${i}">
-                <span class="register__profile-tip">${escapeHtml(t.tip)}</span>
                 <span class="register__profile-icon">${icon(t.icon)}</span>
                 <span class="register__profile-text">
-                  <strong>${t.label}</strong>
+                  <span class="register__profile-head">
+                    <strong>${t.label}</strong>
+                    <span class="register__profile-tip">${escapeHtml(t.tip)}</span>
+                  </span>
                   <span>${t.hint}</span>
                 </span>
                 <span class="register__profile-chev">${icon('chevron')}</span>

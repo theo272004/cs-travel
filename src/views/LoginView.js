@@ -46,9 +46,19 @@ export const LoginView = {
           </a>
 
           <div class="login__welcome">
-            <h2>Bienvenido de nuevo</h2>
-            <p>Inicia sesión para continuar gestionando los viajes de tu empresa.</p>
+            <h2>Empieza gratis como aliado</h2>
+            <p>Regístrate sin costo como empresa, bienestar empresarial o médico y gestiona cada viaje en un solo lugar.</p>
           </div>
+
+          <!-- Acción principal: crear cuenta de aliado -->
+          <div class="login__signup login__signup--top">
+            <a class="btn btn--primary btn--block login__create-btn" href="#/registro">
+              <span>Crear mi cuenta de aliado</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+          </div>
+
+          <div class="login__divider" role="separator"><span>¿Ya tienes una cuenta?</span></div>
 
           <!-- noValidate: desactiva la validacion nativa para usar la nuestra. -->
           <form id="login-form" class="form" novalidate>
@@ -117,15 +127,9 @@ export const LoginView = {
             <!-- Mensaje de error general (credenciales invalidas, backend caido). -->
             <div class="form__alert" id="login-alert" hidden></div>
 
-            <button type="submit" class="btn btn--primary btn--block" id="login-submit">
+            <button type="submit" class="btn btn--block login__signin-btn" id="login-submit">
               <span>Iniciar sesión</span>
             </button>
-
-            <!-- Alta de aliados: el camino de entrada de una empresa o un medico nuevo. -->
-            <div class="login__signup">
-              <p>&iquest;Todav&iacute;a no tienes usuario? Reg&iacute;strate sin costo como empresa, bienestar empresarial o m&eacute;dico.</p>
-              <a class="btn btn--block login__signup-btn" href="#/registro">Crear mi cuenta de aliado</a>
-            </div>
           </form>
         </div>
 
@@ -156,8 +160,8 @@ export const LoginView = {
               <path d="M19 19V4"/>
               <path d="m17 2 2 2 2-2"/>
             </svg>
-            <strong>Retorno medible</strong>
-            <p>Convertimos tus viajes en ingresos.</p>
+            <strong>Cashback y beneficios</strong>
+            <p>Convertimos cada viaje en valor para tu empresa.</p>
           </div>
           <div class="login__benefit">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
