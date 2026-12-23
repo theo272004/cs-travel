@@ -86,6 +86,8 @@ export function confirmDialog({
  * cancelacion). Reemplaza window.prompt, que se ve distinto al portal.
  * Devuelve el texto escrito, o null si la persona cancela. Con required, el
  * boton de confirmar no hace nada hasta que haya texto (y lo dice).
+ * Con inputType ('tel', 'email'...) usa un campo de una linea, y validate
+ * devuelve el mensaje de error, o '' si el dato sirve.
  */
 export function promptDialog({
   title = 'Escribe un dato',
@@ -94,6 +96,8 @@ export function promptDialog({
   placeholder = '',
   value = '',
   required = false,
+  inputType = '',
+  validate = null,
   confirmLabel = 'Guardar',
   cancelLabel = 'Cancelar',
   danger = false,
@@ -104,9 +108,11 @@ export function promptDialog({
   const id = `cst-prompt-${Date.now()}`;
   c.body.innerHTML = `${message}
     <label class="form__label cst-modal__label" for="${escapeHtml(id)}">${escapeHtml(label)}</label>
-    <textarea id="${escapeHtml(id)}" class="form__input cst-modal__input" rows="3" placeholder="${escapeHtml(placeholder)}">${escapeHtml(value)}</textarea>
+    ${inputType
+    ? `<input id="${escapeHtml(id)}" type="${escapeHtml(inputType)}" class="form__input cst-modal__input" placeholder="${escapeHtml(placeholder)}" value="${escapeHtml(value)}" autocomplete="off" />`
+    : `<textarea id="${escapeHtml(id)}" class="form__input cst-modal__input" rows="3" placeholder="${escapeHtml(placeholder)}">${escapeHtml(value)}</textarea>`}
     <small class="form__error cst-modal__error" aria-live="polite"></small>`;
-  const input = c.body.querySelector('textarea');
+  const input = c.body.querySelector('.cst-modal__input');
   const err = c.body.querySelector('.cst-modal__error');
   c.cancel.textContent = cancelLabel;
   c.ok.textContent = confirmLabel;
@@ -132,11 +138,17 @@ export function promptDialog({
         input.focus();
         return;
       }
+      const problem = validate ? validate(text) : '';
+      if (problem) {
+        err.textContent = problem;
+        input.focus();
+        return;
+      }
       done(text);
     };
     const onKey = (e) => {
       if (e.key === 'Escape') done(null);
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) accept();
+      if (e.key === 'Enter' && (inputType || e.ctrlKey || e.metaKey)) { e.preventDefault(); accept(); }
     };
     c.ok.onclick = accept;
     c.cancel.onclick = () => done(null);

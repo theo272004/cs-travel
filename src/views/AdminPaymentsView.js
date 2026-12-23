@@ -28,7 +28,7 @@ import { formatDate } from '../utils/formatDate.js';
 import { isDeployedBundle } from '../utils/env.js';
 import { showToast } from '../utils/toast.js';
 import { downloadCsvText } from '../utils/csv.js';
-import { confirmDialog } from '../components/ConfirmDialog.js';
+import { confirmDialog, promptDialog } from '../components/ConfirmDialog.js';
 
 const STATUS = {
   created: { label: 'Pendiente', badge: 'badge--blue' },
@@ -40,6 +40,9 @@ const STATUS = {
 };
 
 let cached = [];
+
+/** El servidor dice si el envío por WhatsApp (Refácil) está encendido. */
+let whatsappOn = false;
 
 /** Cobros de ejemplo, solo para el demo de GitHub Pages. */
 let demoData = null;
@@ -109,6 +112,7 @@ function renderRows(items) {
       ? '<span class="muted">—</span>'
       : `<div class="pay-actions">
            <button type="button" class="btn btn--ghost btn--sm" data-copy="${escapeHtml(o.publicCode)}">Copiar enlace</button>
+           ${whatsappOn && !expired ? `<button type="button" class="btn btn--ghost btn--sm" data-whatsapp="${escapeHtml(o.orderId)}">${o.whatsappAt ? 'Reenviar WhatsApp' : 'Enviar por WhatsApp'}</button>` : ''}
            <button type="button" class="btn btn--ghost btn--sm" data-paid="${escapeHtml(o.orderId)}">Marcar pagado</button>
            <button type="button" class="btn btn--ghost btn--sm text-red" data-cancel="${escapeHtml(o.orderId)}">Anular</button>
          </div>`;
@@ -126,6 +130,7 @@ function renderRows(items) {
         <td data-label="Valor"><strong>${formatCurrency(o.amount)}</strong></td>
         <td data-label="Estado">
           <span class="badge ${expired ? 'badge--gray' : st.badge}">${expired ? 'Vencido' : st.label}</span>
+          ${o.whatsappAt ? `<div class="muted" style="margin-top:4px;">WhatsApp enviado ${formatDate(o.whatsappAt)}</div>` : ''}
         </td>
         <td data-label="Factura">${invoiceCell(o)}</td>
         <td data-label="Creado">
@@ -198,7 +203,9 @@ export const AdminPaymentsView = {
     cached = deployed ? [] : demoData;
     if (deployed) {
       try {
-        cached = (await api('list')).items || [];
+        const lista = await api('list');
+        cached = lista.items || [];
+        whatsappOn = Boolean(lista.whatsapp);
       } catch (e) {
         loadError = e.message;
       }
@@ -536,6 +543,7 @@ export const AdminPaymentsView = {
           <div class="pay-link-box">
             <strong>Cobro ${escapeHtml(item.publicCode)} creado · enlace copiado</strong>
             <code>${escapeHtml(link)}</code>
+            ${whatsappOn && !payload.requiresInvoice ? `<button type="button" class="btn btn--primary btn--sm" data-whatsapp="${escapeHtml(item.orderId)}">Enviar por WhatsApp</button>` : ''}
           </div>`;
         showToast(`Cobro ${item.publicCode} creado. El enlace quedó copiado.`, 'success', { title: 'Listo' });
         form.reset();
@@ -545,6 +553,41 @@ export const AdminPaymentsView = {
       } finally {
         btn.disabled = false;
       }
+    });
+
+    // Refácil le escribe al cliente con el cobro; el pago se marca solo.
+    const enviarWhatsapp = async (orderId, btn) => {
+      const o = cached.find((x) => x.orderId === orderId);
+      if (!o) return;
+      const cellphone = await promptDialog({
+        title: o.whatsappAt ? 'Reenviar cobro por WhatsApp' : 'Enviar cobro por WhatsApp',
+        message: `<p><strong>${escapeHtml(o.concept || '')}</strong> · ${formatCurrency(o.amount)}</p>
+          <p>${o.whatsappAt
+            ? `Ya se envió el ${formatDate(o.whatsappAt)}. El mensaje anterior también sirve para pagar: avísale al cliente que pague solo una vez.`
+            : 'El cliente recibe el cobro en su WhatsApp. Cuando pague, aquí queda marcado solo.'}</p>`,
+        label: 'Celular del cliente',
+        placeholder: '300 123 4567',
+        value: o.whatsappTo || '',
+        inputType: 'tel',
+        required: true,
+        validate: (v) => (/^(57)?3\d{9}$/.test(v.replace(/\D/g, '')) ? '' : 'Escribe un celular colombiano de 10 dígitos.'),
+        confirmLabel: 'Enviar',
+      });
+      if (cellphone === null) return;
+      btn.disabled = true;
+      try {
+        await api('whatsapp', { orderId, cellphone, resend: Boolean(o.whatsappAt) });
+        showToast('Cobro enviado por WhatsApp.', 'success', { title: 'Listo' });
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        await refresh();
+      }
+    };
+    newLink?.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-whatsapp]');
+      if (btn) enviarWhatsapp(btn.dataset.whatsapp, btn);
     });
 
     const invoicePanel = document.getElementById('invoice-panel');
@@ -804,10 +847,15 @@ export const AdminPaymentsView = {
         return;
       }
 
+      if (btn.dataset.whatsapp) return enviarWhatsapp(btn.dataset.whatsapp, btn);
+
       if (btn.dataset.cancel) {
+        const enviado = cached.find((x) => x.orderId === btn.dataset.cancel)?.whatsappAt;
         const ok = await confirmDialog({
           title: 'Anular cobro',
-          message: '<p>El enlace dejará de funcionar y el cliente ya no podrá pagarlo.</p>',
+          message: enviado
+            ? '<p>El enlace dejará de funcionar, pero <strong>el mensaje de WhatsApp que ya recibió todavía se puede pagar</strong>. Avísale al cliente que no lo pague.</p>'
+            : '<p>El enlace dejará de funcionar y el cliente ya no podrá pagarlo.</p>',
           confirmLabel: 'Sí, anular',
           danger: true,
         });

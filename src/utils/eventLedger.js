@@ -49,7 +49,7 @@ export const CAJA = Object.freeze(['pago', 'reembolso', 'reverso_pago']);
 export const LEDGER_KINDS = Object.freeze([...COBRO, ...COBERTURA, ...CAJA]);
 
 /** Métodos de pago o reembolso admitidos en el libro. */
-export const PAYMENT_METHODS = Object.freeze(['bold', 'wompi', 'transferencia']);
+export const PAYMENT_METHODS = Object.freeze(['bold', 'wompi', 'refacil', 'transferencia']);
 
 /** Días antes de una meta en los que la cuenta pasa a 'por_vencer' (regla 10). */
 export const DUE_SOON_DAYS = 7;
