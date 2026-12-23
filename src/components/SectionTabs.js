@@ -4,7 +4,7 @@
  * Pestañas de sección del administrador. Varias páginas que antes eran
  * entradas sueltas del menú ahora viven dentro de una sola sección:
  *
- *   Operaciones  = Lista · Tablero · Cotizaciones
+ *   Operaciones  = Lista · Tablero · Cotizaciones · Contactos web · Recorrido
  *   Aliados      = Solicitudes · Empresas · Médicos · Códigos
  *   Comunicación = Banners · Correos
  *
@@ -23,7 +23,7 @@ export const SECTIONS = {
     { label: 'Lista', hash: '#/admin/requests' },
     { label: 'Tablero', hash: '#/admin/kanban' },
     { label: 'Cotizaciones', hash: '#/admin/quotes' },
-    { label: 'Solicitudes web', hash: '#/admin/leads' },
+    { label: 'Contactos web', hash: '#/admin/leads' },
     { label: 'Recorrido', hash: '#/admin/recorrido' },
   ],
   aliados: [

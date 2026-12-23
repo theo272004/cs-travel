@@ -167,7 +167,7 @@ export const AdminKanbanView = {
       ${SectionTabs('operaciones', '#/admin/kanban')}
       <div class="page-header">
         <div>
-          <h1 class="page-title">Seguimiento operativo</h1>
+          <h1 class="page-title">Tablero</h1>
           <p class="page-subtitle">Arrastra las tarjetas entre columnas para actualizar su estado.</p>
         </div>
       </div>

@@ -2357,7 +2357,7 @@ input[type="date"].form__input::-webkit-calendar-picker-indicator:hover { opacit
 
 /* Badges de prioridad (alta / normal / baja). */
 .priority--alta   { background: var(--red-100);  color: var(--red-600); }
-.priority--normal { background: var(--blue-900); color: var(--white); }
+.priority--normal { background: var(--blue-100); color: var(--blue-700); }
 .priority--baja   { background: var(--gray-100); color: var(--gray-500); }
 
 /* Chips de filtro (Todos / Solicitudes / Casos). */
@@ -6935,6 +6935,9 @@ button:focus-visible,
 }
 
 /* Tarjeta principal de la tabla */
+.ops-table-panel .data-table th, .ops-table-panel .data-table td { padding-left: 9px; padding-right: 9px; }
+.panel--dashboard-active .data-table th, .panel--dashboard-active .data-table td { padding-left: 8px; padding-right: 8px; }
+.panel--dashboard-active .data-table { min-width: 0; }
 .ops-table-panel {
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.97);
@@ -7108,6 +7111,7 @@ button:focus-visible,
 
 /* Body: llena el resto de la columna para zona de drop generosa */
 .content--admin-kanban .kanban-column__body {
+  grid-template-columns: minmax(0, 1fr); /* sin esto las tarjetas se salian y quedaban cortadas */
   gap: 6px;
   padding: 8px;
   min-height: 80px;
@@ -7122,6 +7126,7 @@ button:focus-visible,
 
 /* ---- Tarjeta ---- */
 .content--admin-kanban .kanban-card {
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   padding: 8px 10px 9px;
   border-radius: 10px;

@@ -28,6 +28,7 @@ export function RequestTable(requests, {
   detailBase,
   showCompany = false,
   companiesMap = {},
+  compact = false, // inicio del admin: sin tipo, personas ni ahorro, para que quepa
 } = {}) {
   // Caso sin datos: mostramos un mensaje de estado vacio.
   if (!requests || requests.length === 0) {
@@ -37,15 +38,15 @@ export function RequestTable(requests, {
   // Encabezado: la columna "Empresa" es opcional (solo admin).
   const head = `
     <tr>
-      <th>Codigo</th>
+      <th>Código</th>
       ${showCompany ? '<th>Empresa</th>' : ''}
-      <th>Tipo</th>
+      ${compact ? '' : '<th>Tipo</th>'}
       <th>Ruta</th>
       <th>Fecha</th>
-      <th>Personas</th>
+      ${compact ? '' : '<th>Personas</th>'}
       <th>Estado</th>
-      <th>Costo estimado</th>
-      <th>Ahorro</th>
+      <th>${compact ? 'Valor' : 'Costo estimado'}</th>
+      ${compact ? '' : '<th>Ahorro</th>'}
     </tr>
   `;
 
@@ -58,15 +59,15 @@ export function RequestTable(requests, {
 
       return `
         <tr class="clickable-row" data-href="${escapeHtml(detailBase)}/${escapeHtml(r.id)}">
-          <td><strong>${escapeHtml(r.requestCode)}</strong></td>
+          <td class="nowrap"><strong>${escapeHtml(r.requestCode)}</strong></td>
           ${companyCell}
-          <td>${escapeHtml(capitalizeFirst(r.requestType || 'paquete completo'))}</td>
+          ${compact ? '' : `<td>${escapeHtml(capitalizeFirst(r.requestType || 'paquete completo'))}</td>`}
           <td>${escapeHtml(r.origin)} → ${escapeHtml(r.destination)}</td>
-          <td>${formatDate(r.travelDate)}</td>
-          <td>${escapeHtml(r.peopleCount)}</td>
+          <td class="nowrap">${formatDate(r.travelDate)}</td>
+          ${compact ? '' : `<td>${escapeHtml(r.peopleCount)}</td>`}
           <td>${StatusBadge(r.status)}</td>
-          <td>${formatCurrency(r.estimatedCost)}</td>
-          <td class="text-green">${formatCurrency(r.estimatedSavings)}</td>
+          <td class="nowrap">${formatCurrency(r.estimatedCost)}</td>
+          ${compact ? '' : `<td class="text-green nowrap">${formatCurrency(r.estimatedSavings)}</td>`}
         </tr>
       `;
     })

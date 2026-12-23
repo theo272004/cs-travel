@@ -238,14 +238,14 @@ export const TOURS = {
   },
   '#/admin/kanban': {
     version: 2,
-    title: 'Seguimiento operativo',
+    title: 'Tablero',
     intro: {
       que: 'Un tablero con una columna por etapa; cada tarjeta es una solicitud o un caso médico.',
       para: 'Ver todo el flujo de trabajo de un vistazo y mover cada operación a su siguiente etapa.',
       como: 'Arrastra una tarjeta a la columna vecina. Se avanza o se retrocede de a un paso, y al cancelar te pedimos el motivo.',
     },
     steps: [
-      { sel: '.page-header', title: 'Seguimiento operativo', text: 'Las columnas van de «Solicitud enviada» a «Finalizada»; la última guarda las canceladas.' },
+      { sel: '.page-header', title: 'Tablero', text: 'Las columnas van de «Solicitud enviada» a «Finalizada»; la última guarda las canceladas.' },
       { sel: '.toolbar--kanban, #kanban-search', title: 'Filtrar el tablero', text: 'Busca una tarjeta y filtra por tipo (solicitudes o casos) y por prioridad para concentrarte.' },
       {
         sel: '#kanban-board, .kanban-board',
@@ -265,7 +265,7 @@ export const TOURS = {
     },
     steps: [
       { sel: '.qb-page-hero', title: 'Resumen', text: 'Cuántas cotizaciones has creado, las de este mes, su valor total y las solicitudes que esperan cotización.' },
-      { panel: 'Cotizaciones pendientes', title: 'Pendientes', text: 'Solicitudes que todavía no tienen cotización. Empieza por aquí: toca una para abrirla.', optional: true },
+      { panel: 'Por cotizar', title: 'Por cotizar', text: 'Solicitudes y casos que todavía no tienen cotización. Empieza por aquí: toca una para abrirla.', optional: true },
       { panel: 'Cotizaciones guardadas', title: 'Guardadas', text: 'Tus cotizaciones anteriores, para descargarlas de nuevo o reutilizarlas.' },
       { sel: '#qb-toggle', title: 'Nueva cotización', text: 'Abre el formulario para armar una cotización: bloques del itinerario, transporte, lo que incluye y el valor total.' },
     ],

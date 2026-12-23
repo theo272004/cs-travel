@@ -38,10 +38,10 @@ function UnifiedTable(items) {
   const rows = items.map((item) => `
     <tr class="clickable-row" data-href="${escapeHtml(item.detailHref)}">
       <td>${TIPO_BADGE[item._type] || ''}</td>
-      <td><strong>${escapeHtml(item.code)}</strong></td>
+      <td class="nowrap"><strong>${escapeHtml(item.code)}</strong></td>
       <td>${escapeHtml(item.client)}</td>
       <td class="muted">${escapeHtml(item.route)}</td>
-      <td>${formatDate(item.date)}</td>
+      <td class="nowrap">${formatDate(item.date)}</td>
       <td>${StatusBadge(item.status)}</td>
       <td>${SlaChip(item) || '<span class="muted">—</span>'}</td>
       <td class="text-right"><strong>${formatCurrency(item.value || 0)}</strong></td>
@@ -150,7 +150,7 @@ export const AdminRequestsView = {
       <div class="page-header">
         <div>
           <h1 class="page-title">Operaciones</h1>
-          <p class="page-subtitle">Solicitudes de empresas y casos medicos del sistema.</p>
+          <p class="page-subtitle">Solicitudes de empresas y casos médicos, en una sola lista.</p>
         </div>
       </div>
       <div class="sla-summary" id="req-sla-summary"></div>
@@ -158,11 +158,11 @@ export const AdminRequestsView = {
       <section class="panel ops-table-panel">
         <div class="table-toolbar">
           <input id="req-search" class="form__input table-toolbar__search" type="search"
-            placeholder="Buscar codigo, cliente, ruta..." />
+            placeholder="Buscar código, cliente, ruta..." />
           <select id="req-tipo" class="form__input table-toolbar__select">
             <option value="todos">Tipo: todos</option>
             <option value="solicitud">Solicitudes</option>
-            <option value="caso">Casos medicos</option>
+            <option value="caso">Casos médicos</option>
           </select>
           <select id="req-status" class="form__input table-toolbar__select">
             <option value="todas">Estado: todos</option>
@@ -233,7 +233,7 @@ export const AdminRequestsView = {
 
       const slice = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-      countEl.textContent  = `${filtered.length} de ${cachedItems.length} operacion(es)`;
+      countEl.textContent  = `${filtered.length} de ${cachedItems.length} operaciones`;
       tableEl.innerHTML    = UnifiedTable(slice);
 
       tableEl.querySelectorAll('.clickable-row[data-href]').forEach((row) => {

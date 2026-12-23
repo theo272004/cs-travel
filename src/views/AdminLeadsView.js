@@ -58,7 +58,7 @@ function rowHtml(l) {
 }
 
 function listHtml(items) {
-  if (!items.length) return '<p class="empty-state">No hay solicitudes con ese filtro.</p>';
+  if (!items.length) return '<p class="empty-state">No hay contactos con ese filtro.</p>';
   return `<ul class="lead-list">${items.map(rowHtml).join('')}</ul>`;
 }
 
@@ -92,7 +92,7 @@ export const AdminLeadsView = {
       ${SectionTabs('operaciones', '#/admin/leads')}
       <div class="qb-page-hero">
         <div>
-          <h1 class="page-title">Solicitudes web</h1>
+          <h1 class="page-title">Contactos web</h1>
           <p class="page-subtitle">Quién escribió por el sitio o se registró, y de qué aliado o campaña viene.</p>
         </div>
         <div class="qb-hero-kpis">
@@ -104,7 +104,7 @@ export const AdminLeadsView = {
       <section class="panel">
         ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
         <div class="lead-filters">
-          <input id="lead-q" class="form__input" type="search" placeholder="Buscar nombre, correo, empresa…" aria-label="Buscar solicitud" />
+          <input id="lead-q" class="form__input" type="search" placeholder="Buscar nombre, correo, empresa…" aria-label="Buscar contacto" />
           <select id="lead-origin" class="form__input" style="flex:0 1 200px" aria-label="Filtrar por origen">
             <option value="todos">Origen: todos</option>
             <option value="con">Con aliado</option>
@@ -132,7 +132,7 @@ export const AdminLeadsView = {
     q.addEventListener('input', paint);
     origin.addEventListener('change', paint);
     document.getElementById('lead-csv')?.addEventListener('click', () => {
-      downloadCsv(`solicitudes-web-${new Date().toISOString().slice(0, 10)}.csv`, [
+      downloadCsv(`contactos-web-${new Date().toISOString().slice(0, 10)}.csv`, [
         ['Fecha', (l) => leadDate(l)],
         ['Nombre', (l) => l.name],
         ['Correo', (l) => l.email],

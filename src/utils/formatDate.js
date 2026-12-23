@@ -101,5 +101,6 @@ export function formatDate(isoString, withTime = false) {
     options.minute = '2-digit';
   }
 
-  return new Intl.DateTimeFormat('es-CO', options).format(date);
+  // es-CO escribe "15 de jul de 2026"; sin los "de" cabe en una linea en las tablas.
+  return new Intl.DateTimeFormat('es-CO', options).format(date).replace(/ de /g, ' ');
 }

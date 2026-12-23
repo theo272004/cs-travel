@@ -3,7 +3,7 @@
  * =============================================================================
  * Panel principal del ADMINISTRADOR de CS Travel Group.
  * Reutiliza el mismo lenguaje visual que el dashboard de Medicos:
- *   - doctor-kpi-row: tarjetas KPI con sparkline.
+ *   - doctor-kpi-row: tarjetas KPI (sin mini-graficas: no hay historico real).
  *   - doctor-main-grid: cola de trabajo (paginada) + ingreso por empresa (paginado).
  *   - doctor-insights-grid--compact: gauge semicircular + solicitudes recientes.
  * =============================================================================
@@ -119,6 +119,10 @@ const PENDING_STAGES = {
   'aprobada':           'Por pagar',
 };
 const PENDING_STATUSES = Object.keys(PENDING_STAGES);
+// Solo cuenta como ingreso lo que el cliente ya aprobo: una cotizacion sin
+// responder o cancelada no es plata.
+const WON = ['aprobada', 'en gestion', 'finalizada'];
+const isWon = (o) => WON.includes(o.status);
 const STAGE_COLOR = { 'Por cotizar': '#1d6fd8', 'Por aprobar': '#c77700', 'Por pagar': '#1a7f4b' };
 const TODO_PER_PAGE  = 4;
 const CHART_PER_PAGE = 2;
@@ -145,8 +149,7 @@ let _recentRequests  = [];
 let _recentPage      = 0;
 let _companiesMap    = {};
 
-function kpiCard({ label, value, hint, icon, accent = 'blue', highlight = false, compact = false, href = '', trend = [28, 38, 32, 46, 40, 56, 52, 68] }) {
-  const spark = `<span class="doctor-kpi__spark" aria-hidden="true">${trend.map((h) => `<b style="height:${escapeHtml(h)}%"></b>`).join('')}</span>`;
+function kpiCard({ label, value, hint, icon, accent = 'blue', highlight = false, compact = false, href = '' }) {
   const tag = href ? 'a' : 'article';
   const hrefAttr = href ? ` href="${escapeHtml(href)}"` : '';
   const clickable = href ? ' doctor-kpi--clickable' : '';
@@ -159,7 +162,6 @@ function kpiCard({ label, value, hint, icon, accent = 'blue', highlight = false,
       <strong>${escapeHtml(value)}</strong>
       <div class="doctor-kpi__foot">
         <small>${escapeHtml(hint)}</small>
-        ${spark}
       </div>
     </${tag}>
   `;
@@ -175,7 +177,7 @@ function renderOperationGauge(items) {
   });
   return SemiGaugeChart({
     segments: [
-      { label: 'Por atender', value: buckets.todo,    color: '#9cc6ff' },
+      { label: 'Por cotizar', value: buckets.todo,    color: '#9cc6ff' },
       { label: 'En proceso',  value: buckets.process, color: '#3f8af0' },
       { label: 'Cerradas',    value: buckets.closed,  color: '#0058c1' },
     ],
@@ -284,7 +286,7 @@ function updateRecent() {
   const start      = _recentPage * RECENT_PER_PAGE;
   const slice      = _recentRequests.slice(start, start + RECENT_PER_PAGE);
   const totalPages = Math.max(1, Math.ceil(_recentRequests.length / RECENT_PER_PAGE));
-  wrap.innerHTML   = RequestTable(slice, { detailBase: '#/admin/requests', showCompany: true, companiesMap: _companiesMap });
+  wrap.innerHTML   = RequestTable(slice, { detailBase: '#/admin/requests', showCompany: true, companiesMap: _companiesMap, compact: true });
   wrap.querySelectorAll('.clickable-row[data-href]').forEach((row) => {
     row.addEventListener('click', () => { window.location.hash = row.getAttribute('data-href'); });
   });
@@ -316,8 +318,8 @@ export const AdminDashboardView = {
     const activeCases    = medicalCaseService.getActive(medicalCases);
 
     const csTravelIncome =
-      requests.reduce((sum, r) => sum + (r.csTravelMargin || 0), 0) +
-      medicalCases.reduce((sum, c) => sum + (c.csTravelMargin || 0), 0);
+      requests.filter(isWon).reduce((sum, r) => sum + (r.csTravelMargin || 0), 0) +
+      medicalCases.filter(isWon).reduce((sum, c) => sum + (c.csTravelMargin || 0), 0);
 
     const valueDelivered  = metrics.totalSavings;
     const activeCompanies = companies.filter((c) => c.status === 'active').length;
@@ -343,15 +345,17 @@ export const AdminDashboardView = {
       })),
     ].sort((a, b) => PENDING_STATUSES.indexOf(a.status) - PENDING_STATUSES.indexOf(b.status));
     _todoPage = 0;
+    const enEtapa = (s) => _todo.filter((t) => t.status === s).length;
+    const pendingHint = `${enEtapa('solicitud enviada')} por cotizar · ${enEtapa('cotizacion enviada')} por aprobar · ${enEtapa('aprobada')} por pagar`;
 
     // Ingreso por empresa e ingreso por médico (para las dos vistas de la gráfica).
     _incomeByCompany = companies.map((c) => ({
       label: c.name,
-      value: requests.filter((r) => r.companyId === c.id).reduce((s, r) => s + (r.csTravelMargin || 0), 0),
+      value: requests.filter((r) => isWon(r) && r.companyId === c.id).reduce((s, r) => s + (r.csTravelMargin || 0), 0),
     })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
     _incomeByDoctor = doctors.map((d) => ({
       label: d.clinicName || d.name,
-      value: medicalCases.filter((c) => c.doctorId === d.id).reduce((s, c) => s + (c.csTravelMargin || 0), 0),
+      value: medicalCases.filter((c) => isWon(c) && c.doctorId === d.id).reduce((s, c) => s + (c.csTravelMargin || 0), 0),
     })).filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
     _chartView = 0;
 
@@ -362,8 +366,7 @@ export const AdminDashboardView = {
 
     // Estado combinado + tasa de cierre.
     const allOps  = [...requests, ...medicalCases];
-    const WON     = ['aprobada', 'en gestion', 'finalizada'];
-    const won     = allOps.filter((o) => WON.includes(o.status)).length;
+    const won     = allOps.filter(isWon).length;
     const lost    = allOps.filter((o) => o.status === 'cancelada').length;
     const decided = won + lost;
     const closeRate = decided > 0 ? Math.round((won / decided) * 100) : 0;
@@ -377,17 +380,17 @@ export const AdminDashboardView = {
       </div>
 
       <section class="doctor-kpi-row doctor-kpi-row--primary" aria-label="Resumen financiero">
-        ${kpiCard({ label: 'Ingreso CS Travel Group', value: formatCurrency(csTravelIncome), hint: 'Margen propio consolidado', icon: ICONS.money, accent: 'green', highlight: true, trend: [22, 28, 26, 34, 42, 48, 56, 64] })}
-        ${kpiCard({ label: 'Por atender', value: String(_todo.length), hint: 'Por cotizar, aprobar o pagar', icon: ICONS.inbox, accent: 'blue', trend: [18, 22, 26, 32, 38, 44, 50, 58] })}
-        ${kpiCard({ label: 'Operación activa', value: String(activeRequests.length + activeCases.length), hint: `${activeRequests.length} solicitudes · ${activeCases.length} casos`, icon: ICONS.activity, accent: 'violet', trend: [14, 20, 26, 32, 40, 48, 54, 60] })}
-        ${kpiCard({ label: 'Valor entregado', value: formatCurrency(valueDelivered), hint: 'Ahorro generado a clientes', icon: ICONS.gift, accent: 'amber', trend: [30, 28, 34, 32, 38, 40, 44, 42] })}
+        ${kpiCard({ label: 'Ingreso CS Travel Group', value: formatCurrency(csTravelIncome), hint: 'Tu margen en viajes ya aprobados', icon: ICONS.money, accent: 'green', highlight: true })}
+        ${kpiCard({ label: 'Pendientes', value: String(_todo.length), hint: pendingHint, icon: ICONS.inbox, accent: 'blue' })}
+        ${kpiCard({ label: 'Viajes en curso', value: String(activeRequests.length + activeCases.length), hint: `${activeRequests.length} solicitudes · ${activeCases.length} casos`, icon: ICONS.activity, accent: 'violet' })}
+        ${kpiCard({ label: 'Ahorro de tus clientes', value: formatCurrency(valueDelivered), hint: 'Estimado, sumando empresas', icon: ICONS.gift, accent: 'amber' })}
       </section>
 
       <section class="doctor-kpi-row doctor-kpi-row--secondary" aria-label="Aliados y usuarios">
-        ${kpiCard({ label: 'Empresas activas', value: String(activeCompanies), hint: `${companies.length} en total`, icon: ICONS.building, accent: 'blue', compact: true, trend: [20, 26, 30, 28, 34, 40, 44, 48] })}
-        ${kpiCard({ label: 'Médicos activos', value: String(activeDoctors), hint: `${doctors.length} en total`, icon: ICONS.medical, accent: 'green', compact: true, trend: [16, 22, 28, 30, 36, 42, 46, 52] })}
-        ${kpiCard({ label: 'Tasa de cierre', value: `${closeRate}%`, hint: `${won} ganadas · ${lost} perdidas · ver no cerradas →`, icon: ICONS.trend, accent: 'violet', compact: true, href: '#/admin/requests?status=cancelada', trend: [40, 36, 44, 48, 52, 56, 60, 64] })}
-        ${kpiCard({ label: 'Usuarios', value: String(users.length), hint: 'Cuentas registradas', icon: ICONS.users, accent: 'amber', compact: true, trend: [24, 26, 28, 30, 32, 34, 36, 38] })}
+        ${kpiCard({ label: 'Empresas activas', value: String(activeCompanies), hint: `${companies.length} en total`, icon: ICONS.building, accent: 'blue', compact: true })}
+        ${kpiCard({ label: 'Médicos activos', value: String(activeDoctors), hint: `${doctors.length} en total`, icon: ICONS.medical, accent: 'green', compact: true })}
+        ${kpiCard({ label: 'Tasa de cierre', value: `${closeRate}%`, hint: `${won} ganadas · ${lost} perdidas · ver no cerradas →`, icon: ICONS.trend, accent: 'violet', compact: true, href: '#/admin/requests?status=cancelada' })}
+        ${kpiCard({ label: 'Usuarios', value: String(users.length), hint: 'Cuentas registradas', icon: ICONS.users, accent: 'amber', compact: true })}
       </section>
 
       <section class="doctor-main-grid">
@@ -424,7 +427,7 @@ export const AdminDashboardView = {
 
         <div class="panel panel--dashboard-active panel--dashboard-active-compact">
           <div class="panel__header">
-            <h2 class="panel__title">Solicitudes recientes</h2>
+            <h2 class="panel__title">Solicitudes de empresas recientes</h2>
             <div class="decision-pager" id="admin-recent-pager" style="display:none"></div>
           </div>
           <div id="admin-recent-wrap"></div>

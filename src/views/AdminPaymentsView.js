@@ -119,7 +119,7 @@ function renderRows(items) {
     return `
       <tr>
         <td data-label="Código">
-          <span class="code-chip">${escapeHtml(o.publicCode || o.orderId || '—')}</span>
+          <span class="code-chip nowrap">${escapeHtml(o.publicCode || o.orderId || '—')}</span>
           ${o.referenceCode ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.referenceCode)}</div>` : ''}
         </td>
         <td data-label="Concepto">
@@ -134,8 +134,8 @@ function renderRows(items) {
         </td>
         <td data-label="Factura">${invoiceCell(o)}</td>
         <td data-label="Creado">
-          ${formatDate(o.createdAt)}
-          <div class="muted">vence ${formatDate(o.expiresAt)}</div>
+          <span class="nowrap">${formatDate(o.createdAt)}</span>
+          <div class="muted nowrap">vence ${formatDate(o.expiresAt)}</div>
         </td>
         <td class="col-center">${actions}</td>
       </tr>`;
@@ -214,7 +214,7 @@ export const AdminPaymentsView = {
 
     return `
       <style>
-        .pay-actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+        .data-table .pay-actions { grid-auto-flow: row; grid-template-columns: repeat(2, 7.4rem); justify-content: center; }
         .pay-actions .btn--sm { white-space: nowrap; }
         .pay-link-box { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #eef7f1; color: #1a7f4b; font-size: .88rem; }
         .inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
@@ -319,7 +319,7 @@ export const AdminPaymentsView = {
             <tbody>
               ${porFacturar(cached).map((o) => `
                 <tr>
-                  <td data-label="Código"><span class="code-chip">${escapeHtml(o.publicCode || '—')}</span></td>
+                  <td data-label="Código"><span class="code-chip nowrap">${escapeHtml(o.publicCode || '—')}</span></td>
                   <td data-label="Concepto">${escapeHtml(o.concept || '')}<div class="muted">${escapeHtml(o.payerName || '')}</div></td>
                   <td data-label="Valor"><strong>${formatCurrency(o.amount)}</strong></td>
                   <td data-label="Pagado">${formatDate(o.paidAt)}</td>
@@ -329,6 +329,25 @@ export const AdminPaymentsView = {
           </table>
         </div>
       </section>` : ''}
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">Cobros</h2>
+          <span class="muted">${cached.length} en total</span>
+        </div>
+        ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
+        <div class="table-wrapper">
+          <table class="data-table stack-table">
+            <thead>
+              <tr>
+                <th>Código</th><th>Concepto</th><th>Valor</th><th>Estado</th>
+                <th>Factura</th><th>Creado</th><th class="col-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="charge-rows">${renderRows(cached)}</tbody>
+          </table>
+        </div>`}
+      </section>
 
       <details class="panel panel--collapse" id="cierre-panel">
         <summary>
@@ -350,26 +369,7 @@ export const AdminPaymentsView = {
           <button type="button" class="btn btn--primary" id="cierre-csv">Descargar CSV</button>
         </div>
         <div id="cierre-resumen" class="muted" style="margin-top:12px;">Cargando…</div>
-      </details>
-
-      <section class="panel">
-        <div class="panel__header">
-          <h2 class="panel__title">Cobros</h2>
-          <span class="muted">${cached.length} en total</span>
-        </div>
-        ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
-        <div class="table-wrapper">
-          <table class="data-table stack-table">
-            <thead>
-              <tr>
-                <th>Código</th><th>Concepto</th><th>Valor</th><th>Estado</th>
-                <th>Factura</th><th>Creado</th><th class="col-center">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="charge-rows">${renderRows(cached)}</tbody>
-          </table>
-        </div>`}
-      </section>` : ''}
+      </details>` : ''}
     `;
   },
 

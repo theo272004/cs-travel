@@ -4,7 +4,7 @@
  * =============================================================================
  * PROPOSITO:
  *   Cerrar el bloque de trazabilidad: ademas de saber de que aliado viene cada
- *   cliente (filtro en «Solicitudes web»), ver el CAMINO completo:
+ *   cliente (filtro en «Contactos web»), ver el CAMINO completo:
  *     contacto -> solicitud o caso -> cotizacion -> aprobacion -> pago.
  *
  *   Arriba, un embudo por aliado (con cuanto se ha pagado de lo que trajo cada
@@ -108,9 +108,13 @@ function journeyHtml(j) {
     </li>`;
 }
 
-function listHtml(items) {
+const PASO = 6; // reservas que se muestran de una vez; el resto con «Ver más»
+
+function listHtml(items, limit = PASO) {
   if (!items.length) return '<p class="empty-state">No hay reservas con ese filtro.</p>';
-  return `<ul class="trz-list">${items.map(journeyHtml).join('')}</ul>`;
+  const faltan = items.length - limit;
+  return `<ul class="trz-list">${items.slice(0, limit).map(journeyHtml).join('')}</ul>
+    ${faltan > 0 ? `<div style="text-align:center;margin-top:14px"><button type="button" class="btn btn--ghost" id="trz-mas">Ver más (${faltan})</button></div>` : ''}`;
 }
 
 const matches = (j, origin, q) => {
@@ -221,18 +225,25 @@ export const AdminTraceView = {
     const origin = document.getElementById('trz-origin');
     if (!q || !origin) return;
     const filtered = () => journeys.filter((j) => matches(j, origin.value, q.value.trim().toLowerCase()));
+    let limit = PASO;
     const paint = () => {
       const items = filtered();
-      document.getElementById('trz-rows').innerHTML = listHtml(items);
+      document.getElementById('trz-rows').innerHTML = listHtml(items, limit);
       document.getElementById('trz-count').textContent = `${items.length} de ${journeys.length}`;
       document.querySelectorAll('.trz-row').forEach((tr) => tr.classList.toggle('is-active', tr.dataset.origin === origin.value));
     };
-    q.addEventListener('input', paint);
-    origin.addEventListener('change', paint);
+    const reset = () => { limit = PASO; paint(); };
+    q.addEventListener('input', reset);
+    origin.addEventListener('change', reset);
+    document.getElementById('trz-rows').addEventListener('click', (e) => {
+      if (!e.target.closest('#trz-mas')) return;
+      limit += PASO;
+      paint();
+    });
     document.querySelectorAll('.trz-row').forEach((tr) => {
       const pick = () => {
         origin.value = origin.value === tr.dataset.origin ? 'todos' : tr.dataset.origin;
-        paint();
+        reset();
         document.getElementById('trz-rows').scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
       tr.addEventListener('click', pick);

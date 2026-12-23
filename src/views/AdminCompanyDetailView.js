@@ -274,7 +274,7 @@ export const AdminCompanyDetailView = {
       : `<a href="#/admin/codes" class="chip chip--amber" style="text-decoration:none">Código referido: pendiente · asignar →</a>`;
 
     // Rentabilidad: lo que genera a CS Travel Group vs lo que se le retorna al cliente.
-    const incomeCST = requests.reduce((s, r) => s + (r.csTravelMargin || 0), 0);
+    const incomeCST = requests.filter((r) => ['aprobada', 'en gestion', 'finalizada'].includes(r.status)).reduce((s, r) => s + (r.csTravelMargin || 0), 0);
     const returned = requests.reduce((s, r) => s + (r.estimatedReturn || 0), 0);
 
     return `

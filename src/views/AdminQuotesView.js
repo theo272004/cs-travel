@@ -18,6 +18,7 @@ import { quoteService, sumPrices, quoteTotal } from '../services/quoteService.js
 import { settingsService } from '../services/settingsService.js';
 import { requestService } from '../services/requestService.js';
 import { medicalCaseService } from '../services/medicalCaseService.js';
+import { doctorService } from '../services/doctorService.js';
 import { companyService } from '../services/companyService.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { formatDate } from '../utils/formatDate.js';
@@ -33,13 +34,13 @@ let currentId = null; // id de la cotizacion en edicion (null = nueva)
 let pendingRequests = []; // solicitudes enviadas que aun no tienen cotizacion
 let prefillFrom = null; // datos pre-cargados desde un caso/solicitud (?from=...)
 
-function renderPendingWidget(items, companiesMap) {
+function renderPendingWidget(items) {
   if (!items.length) return '';
   const PRIORITY_COLOR = { alta: '#d64545', normal: '#0058c1', baja: '#6b7280' };
   const rows = items.map((r) => `
-    <a href="#/admin/requests/${escapeHtml(r.id)}" class="qb-pending-row">
-      <span class="qb-pending-row__code">${escapeHtml(r.requestCode)}</span>
-      <span class="qb-pending-row__client">${escapeHtml(companiesMap[r.companyId] || '')}</span>
+    <a href="${escapeHtml(r.href)}" class="qb-pending-row">
+      <span class="qb-pending-row__code">${escapeHtml(r.code)}</span>
+      <span class="qb-pending-row__client">${escapeHtml(r.client)}</span>
       <span class="qb-pending-row__route muted">${escapeHtml(r.origin)} → ${escapeHtml(r.destination)}</span>
       <span class="qb-pending-row__priority" style="color:${PRIORITY_COLOR[r.priority||'normal'] || PRIORITY_COLOR.normal}">
         ${escapeHtml((r.priority||'normal').charAt(0).toUpperCase()+(r.priority||'normal').slice(1))}
@@ -51,11 +52,11 @@ function renderPendingWidget(items, companiesMap) {
   return `
     <section class="panel qb-pending-panel">
       <div class="panel__header">
-        <h2 class="panel__title">Cotizaciones pendientes</h2>
+        <h2 class="panel__title">Por cotizar</h2>
         <span class="badge badge--amber">${items.length} pendiente${items.length !== 1 ? 's' : ''}</span>
       </div>
       <p class="muted" style="font-size:0.84rem;margin-bottom:10px;">
-        Solicitudes en estado <strong>Solicitud enviada</strong> que aun no tienen cotizacion generada.
+        Empresas y médicos que ya pidieron y esperan precio. Toca uno para abrirlo y poner los valores.
       </p>
       <div class="qb-pending-list">${rows}</div>
     </section>
@@ -96,7 +97,7 @@ function renderList(quotes) {
           </svg>
           <div>
             <p class="qb-empty-inline__title">Cotizaciones guardadas</p>
-            <p class="qb-empty-inline__sub">Aun no has creado cotizaciones. Usa el generador de abajo.</p>
+            <p class="qb-empty-inline__sub">Aún no has creado cotizaciones. Usa el generador de abajo.</p>
           </div>
         </div>
       </div>
@@ -131,10 +132,12 @@ function renderList(quotes) {
 
 export const AdminQuotesView = {
   async render(ctx) {
-    const [quotes, requests, companies] = await Promise.all([
+    const [quotes, requests, companies, cases, doctors] = await Promise.all([
       quoteService.getAll(),
       requestService.getAll(),
       companyService.getAll(),
+      medicalCaseService.getAll(),
+      doctorService.getAll(),
     ]);
     cachedQuotes = quotes;
     currentId = null;
@@ -160,7 +163,12 @@ export const AdminQuotesView = {
     }
 
     const companiesMap = Object.fromEntries(companies.map((c) => [c.id, c.name]));
-    pendingRequests = requests.filter((r) => r.status === 'solicitud enviada');
+    const doctorsMap = Object.fromEntries(doctors.map((d) => [d.id, d.clinicName || d.name]));
+    const porCotizar = (o) => o.status === 'solicitud enviada';
+    pendingRequests = [
+      ...requests.filter(porCotizar).map((r) => ({ ...r, code: r.requestCode, client: companiesMap[r.companyId] || '', href: `#/admin/requests/${r.id}` })),
+      ...cases.filter(porCotizar).map((c) => ({ ...c, code: c.caseCode, client: doctorsMap[c.doctorId] || '', href: `#/admin/medical-cases/${c.id}` })),
+    ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
     const now = new Date();
     const thisMonthCount = cachedQuotes.filter((q) => {
@@ -175,7 +183,7 @@ export const AdminQuotesView = {
       <div class="qb-page-hero">
         <div>
           <h1 class="page-title">Cotizaciones</h1>
-          <p class="page-subtitle">Genera cotizaciones editables tipo itinerario y exportalas a PDF.</p>
+          <p class="page-subtitle">Arma el itinerario con precios y descárgalo en PDF para el cliente.</p>
         </div>
         <div class="qb-hero-kpis">
           <div class="qb-hero-kpi">
@@ -192,13 +200,13 @@ export const AdminQuotesView = {
           </div>
           <div class="qb-hero-kpi qb-hero-kpi--sep qb-hero-kpi--alert">
             <strong>${pendingRequests.length}</strong>
-            <span>Pendientes</span>
+            <span>Por cotizar</span>
           </div>
         </div>
       </div>
 
       <!-- Widget de solicitudes pendientes de cotizar -->
-      ${renderPendingWidget(pendingRequests, companiesMap)}
+      ${renderPendingWidget(pendingRequests)}
 
       <!-- Lista de cotizaciones guardadas -->
       <section class="panel qb-saved-panel">

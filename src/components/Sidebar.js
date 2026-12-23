@@ -55,7 +55,7 @@ const MENU_BY_ROLE = {
   // activa en todas sus rutas con `match`. `group` pone un rotulo encima.
   admin: [
     { label: 'Panel', hash: '#/admin/dashboard', icon: 'dashboard' },
-    { group: 'Operación', label: 'Operaciones', hash: '#/admin/requests', icon: 'plane', match: ['#/admin/requests', '#/admin/medical-cases', '#/admin/kanban', '#/admin/quotes'] },
+    { group: 'Operación', label: 'Operaciones', hash: '#/admin/requests', icon: 'plane', match: ['#/admin/requests', '#/admin/medical-cases', '#/admin/kanban', '#/admin/quotes', '#/admin/leads', '#/admin/recorrido'] },
     // eventsOnly: se enciende en el portal real con EVENTS_LIVE (eventServiceClient.js).
     { label: 'Eventos', hash: '#/admin/events', icon: 'calendar', eventsOnly: true },
     { group: 'Clientes', label: 'Aliados', hash: '#/admin/allies', icon: 'handshake', match: ['#/admin/allies', '#/admin/companies', '#/admin/doctors', '#/admin/codes'] },

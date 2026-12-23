@@ -702,13 +702,13 @@ const XC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function renderAdminNextStep(item) {
   const STEPS = {
     'solicitud enviada': {
-      tone: 'action', step: 'Paso 1 de 3', icon: CALC_ICON,
+      tone: 'action', step: 'Te toca a ti', icon: CALC_ICON,
       title: 'Arma la cotización del viaje',
       desc: 'Pon el costo del viaje, el precio para el médico y el precio de mercado, y guarda. La cotización se enviará al médico, que definirá su propio margen al aprobar.',
       cta: 'Ir a la cotización', target: 'baseCost',
     },
     'cotizacion enviada': {
-      tone: 'wait', icon: CLOCK_ICON,
+      tone: 'wait', step: 'Le toca al médico', icon: CLOCK_ICON,
       title: 'Cotización enviada al médico',
       desc: 'Ahora le toca al médico: debe fijar su margen y aprobar. No tienes acción pendiente; te avisaremos en la campana cuando apruebe.',
       cta: null,
@@ -716,13 +716,13 @@ function renderAdminNextStep(item) {
     'aprobada': {
       // "En gestion" significa PAGADO: el caso pasa solo cuando llega el pago
       // (webhook). Solo si el medico pago por transferencia se cambia a mano.
-      tone: 'wait', step: 'Paso 2 de 3', icon: CLOCK_ICON,
+      tone: 'wait', step: 'Le toca al médico', icon: CLOCK_ICON,
       title: 'Aprobado · esperando el pago del médico',
       desc: 'El caso pasa solo a “en gestión” cuando llega el pago en línea. Si el médico pagó por transferencia y ya verificaste el comprobante, cambia el estado a “En gestión” abajo.',
       cta: null,
     },
     'en gestion': {
-      tone: 'action', step: 'Paso 3 de 3', icon: TRUCK_ICON,
+      tone: 'action', step: 'Te toca a ti', icon: TRUCK_ICON,
       title: 'En gestión · coordina el viaje',
       desc: 'Cuando el viaje esté completado, marca el caso como “finalizada” para cerrarlo y registrar la ganancia.',
       cta: 'Actualizar estado', target: 'status', value: 'finalizada',

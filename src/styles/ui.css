@@ -433,3 +433,7 @@ section.panel > p.empty-state:only-child {
   .srch__item { flex-direction: column; align-items: stretch; }
   .srch__item-buy { justify-content: space-between; }
 }
+
+/* El desplegable propio copia la clase del <select>: si este es solo de celular,
+   tambien se esconde en computador (tablero de operaciones). */
+@media (min-width: 769px) { .styled-select__control.only-mobile { display: none; } }

@@ -196,7 +196,7 @@ const EARNED = ['aprobada', 'en gestion', 'finalizada'];
 
 /** Aporte del medico: ingreso a CS Travel Group, ganancia del medico y ahorro al paciente. */
 function renderDoctorProfit(cases) {
-  const incomeCST = cases.reduce((s, c) => s + (c.csTravelMargin || 0), 0);
+  const incomeCST = cases.filter((c) => EARNED.includes(c.status)).reduce((s, c) => s + (c.csTravelMargin || 0), 0);
   const doctorEarnings = cases
     .filter((c) => EARNED.includes(c.status))
     .reduce((s, c) => s + (c.doctorMargin || 0), 0);
