@@ -29,15 +29,7 @@ import { isDeployedBundle } from '../utils/env.js';
 import { showToast } from '../utils/toast.js';
 import { downloadCsvText } from '../utils/csv.js';
 import { confirmDialog, promptDialog } from '../components/ConfirmDialog.js';
-
-const STATUS = {
-  created: { label: 'Pendiente', badge: 'badge--blue' },
-  processing: { label: 'En pasarela', badge: 'badge--amber' },
-  paid: { label: 'Pagado', badge: 'badge--green' },
-  cancelled: { label: 'Anulado', badge: 'badge--gray' },
-  failed: { label: 'Rechazado', badge: 'badge--red' },
-  refunded: { label: 'Reversado', badge: 'badge--violet' },
-};
+import { CHARGE_STATUS as STATUS, chargeApi as api, demoOperationCharges, operationHref, publicPayLink as payLink } from '../services/chargeService.js';
 
 let cached = [];
 
@@ -69,20 +61,6 @@ function demoCharges() {
   ];
 }
 
-async function api(action, extra = {}) {
-  const res = await fetch('/api/pagos/cobros', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, ...extra }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data;
-}
-
-const payLink = (code) => `${window.location.origin}/pago?codigo=${encodeURIComponent(code)}`;
-
 function isExpired(o) {
   return o.expiresAt ? new Date(o.expiresAt).getTime() < Date.now() : false;
 }
@@ -99,7 +77,7 @@ const porFacturar = (items) => items.filter((o) => o.status === 'paid' && o.requ
 
 function renderRows(items) {
   if (!items.length) {
-    return `<tr><td colspan="7" class="empty-state">Todavía no hay cobros. Crea el primero con «+ Nuevo cobro».</td></tr>`;
+    return `<tr><td colspan="7" class="empty-state">Todavía no hay cobros. Créalos desde cada operación aprobada, o aquí con «+ Nuevo cobro» si es algo suelto.</td></tr>`;
   }
   return items.map((o) => {
     const st = STATUS[o.status] || { label: o.status, badge: 'badge--gray' };
@@ -120,7 +98,7 @@ function renderRows(items) {
       <tr>
         <td data-label="Código">
           <span class="code-chip nowrap">${escapeHtml(o.publicCode || o.orderId || '—')}</span>
-          ${o.referenceCode ? `<div class="muted" style="margin-top:4px;">${escapeHtml(o.referenceCode)}</div>` : ''}
+          ${o.referenceCode ? `<div class="muted" style="margin-top:4px;">${operationHref(o) ? `<a class="nowrap" href="${escapeHtml(operationHref(o))}" title="Abrir la operación">${escapeHtml(o.referenceCode)}</a>` : escapeHtml(o.referenceCode)}</div>` : ''}
         </td>
         <td data-label="Concepto">
           <strong>${escapeHtml(o.concept || '')}</strong>
@@ -200,7 +178,7 @@ export const AdminPaymentsView = {
     // En el demo los ejemplos se crean una sola vez, para que los cambios
     // (registrar una factura, por ejemplo) se mantengan al repintar.
     if (!deployed && !demoData) demoData = demoCharges();
-    cached = deployed ? [] : demoData;
+    cached = deployed ? [] : [...demoOperationCharges, ...demoData];
     if (deployed) {
       try {
         const lista = await api('list');
@@ -235,7 +213,7 @@ export const AdminPaymentsView = {
       <div class="qb-page-hero">
         <div>
           <h1 class="page-title">Cobros y links de pago</h1>
-          <p class="page-subtitle">Crea cobros para clientes sin cuenta en el portal. Pagan en <strong>/pago</strong> con un código corto.</p>
+          <p class="page-subtitle">El cobro de un viaje se crea desde su operación. Aquí ves todos y creas los sueltos. Se pagan en <strong>/pago</strong> con un código corto.</p>
           <button type="button" class="btn btn--primary" id="toggle-create" style="margin-top:12px;">+ Nuevo cobro</button>
         </div>
         <div class="qb-hero-kpis">

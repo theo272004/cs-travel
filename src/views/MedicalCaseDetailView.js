@@ -26,6 +26,7 @@ import { renderTimeline } from '../components/Timeline.js';
 import { formatCurrency, formatWithUsd } from '../utils/formatCurrency.js';
 import { formatDate } from '../utils/formatDate.js';
 import { invoiceBoxHtml, loadInvoiceBox, withinEditWindow } from '../components/InvoiceBox.js';
+import { chargeBoxHtml, loadChargeBox } from '../components/ChargeBox.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { payHref, payTargetAttrs } from '../utils/payLink.js';
 import { navigate } from '../router/router.js';
@@ -111,6 +112,12 @@ function scenarioStrip(logCost, marginPct, maxPct) {
     .join('');
 }
 
+/** Lo que la caja «Cobro» necesita saber del caso (sin datos del paciente). */
+const chargeOp = (item) => ({
+  type: 'case', id: item.id, status: item.status, amount: Math.round(Number(item.finalPatientValue) || 0),
+  code: item.caseCode, concept: 'Servicios de viaje y logística',
+});
+
 export const MedicalCaseDetailView = {
   async render(ctx) {
     const { id } = ctx.params;
@@ -160,6 +167,7 @@ export const MedicalCaseDetailView = {
         ${header}
         ${renderAdminNextStep(item)}
         ${renderTimeline(item.status, { lostReason: item.lostReason })}
+        ${chargeBoxHtml(chargeOp(item))}
         <div class="detail-grid">
           ${renderPatientPanel(item)}
           <section class="panel">
@@ -202,6 +210,7 @@ export const MedicalCaseDetailView = {
 
     if (isAdmin) {
       wireAdminForm(ctx);
+      loadChargeBox(chargeOp(item));
       wireInventorySearch();
     } else if (item.status === 'cotizacion enviada' && effectiveMaxMargin(item) > 0) {
       wireDecisionCenter(ctx, item);
@@ -718,7 +727,7 @@ function renderAdminNextStep(item) {
       // (webhook). Solo si el medico pago por transferencia se cambia a mano.
       tone: 'wait', step: 'Le toca al médico', icon: CLOCK_ICON,
       title: 'Aprobado · esperando el pago del médico',
-      desc: 'El caso pasa solo a “en gestión” cuando llega el pago en línea. Si el médico pagó por transferencia y ya verificaste el comprobante, cambia el estado a “En gestión” abajo.',
+      desc: 'Crea el cobro aquí abajo y envíale el enlace, si no ha pagado desde su portal. El caso pasa solo a “en gestión” cuando paga o cuando marcas su transferencia en Cobros.',
       cta: null,
     },
     'en gestion': {

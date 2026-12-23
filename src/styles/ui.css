@@ -437,3 +437,11 @@ section.panel > p.empty-state:only-child {
 /* El desplegable propio copia la clase del <select>: si este es solo de celular,
    tambien se esconde en computador (tablero de operaciones). */
 @media (min-width: 769px) { .styled-select__control.only-mobile { display: none; } }
+
+/* Caja «Cobro» en la ficha de una operación (admin). */
+.charge-box__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.charge-box__row > :first-child { flex: 1 1 320px; }
+.charge-box__row strong { margin: 0 6px; font-size: 1.15rem; }
+.charge-box__row > :first-child > strong:first-child { margin-left: 0; }
+.charge-box__row p { margin: 8px 0 0; }
+.charge-box__actions { display: flex; flex-wrap: wrap; gap: 10px; }

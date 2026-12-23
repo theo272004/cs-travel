@@ -26,6 +26,7 @@ import { StatusBadge, statusLabel } from '../components/StatusBadge.js';
 import { formatCurrency, formatWithUsd } from '../utils/formatCurrency.js';
 import { formatDate } from '../utils/formatDate.js';
 import { invoiceBoxHtml, loadInvoiceBox, withinEditWindow } from '../components/InvoiceBox.js';
+import { chargeBoxHtml, loadChargeBox } from '../components/ChargeBox.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { navigate } from '../router/router.js';
 import { payHref, payTargetAttrs } from '../utils/payLink.js';
@@ -35,6 +36,12 @@ import { gateNote } from '../utils/feedback.js';
 import { confirmDialog, promptDialog } from '../components/ConfirmDialog.js';
 import { icon } from '../utils/icons.js';
 import { companyNextStep, bindNextStep } from '../components/NextStep.js';
+
+/** Lo que la caja «Cobro» necesita saber de la solicitud. */
+const chargeOp = (r, payerName = '') => ({
+  type: 'request', id: r.id, status: r.status, amount: Math.round(Number(r.estimatedCost) || 0),
+  code: r.requestCode, concept: `Servicio de viaje · ${r.destination || ''}`, payerName,
+});
 
 export const RequestDetailView = {
   async render(ctx) {
@@ -87,6 +94,7 @@ export const RequestDetailView = {
       ${invoiceBoxHtml(request)}
       ${!isAdmin ? companyNextStep(request) : ''}
       ${renderTimeline(request.status, { lostReason: request.lostReason })}
+      ${isAdmin ? chargeBoxHtml(chargeOp(request)) : ''}
 
       <div class="detail-grid">
         <!-- Columna izquierda: datos del viaje. -->
@@ -167,6 +175,11 @@ export const RequestDetailView = {
       });
       return; // la empresa no tiene panel de gestion del admin
     }
+
+    requestService.getById(id).then(async (r) => {
+      const company = await companyService.getById(r.companyId).catch(() => null);
+      return loadChargeBox(chargeOp(r, company?.name || ''));
+    }).catch(() => null);
 
     // --- Guardar montos + estado ---------------------------------------
     const manageForm = document.getElementById('manage-form');
