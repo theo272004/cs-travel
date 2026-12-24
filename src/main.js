@@ -26,6 +26,7 @@
 
 import './styles/main.css';
 import './styles/guide.css'; // boton «Guía» y guia de cada pagina (despues de main.css)
+import './styles/journey.css'; // recorridos completos (components/Journey.js)
 import './styles/ui.css'; // piezas compartidas que unifican la estetica (docs/GUIA-DE-ESTILO.md)
 import { initRouter, navigate, getCurrentRoutePath } from './router/router.js';
 import { startTour, isGuideOpen, hasOpenModal } from './components/Tour.js';

@@ -101,6 +101,8 @@ Principio: **nada aparece de la nada**. Todo sale de algún lugar y vuelve a él
   la abrió.
 - Cada página nueva nace con su entrada en la **Guía** (`TOURS` o
   `registerTours` en `Tour.js`): qué es, para qué sirve, cómo se usa.
+- Las tareas completas que cruzan páginas van como **recorrido** en
+  `src/data/journeys.js`. Un recorrido nunca guarda, envía, aprueba ni paga.
 
 ## 8. Revisión antes de entregar
 

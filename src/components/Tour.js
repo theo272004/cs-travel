@@ -1,6 +1,9 @@
 /**
  * Tour.js — Guía de cada página del portal
  * =============================================================================
+ * RECORRIDOS: las tareas completas que cruzan paginas («Pide tu primer viaje»)
+ *   viven en Journey.js y data/journeys.js; aqui solo se ofrecen en la intro.
+ *
  * PROPOSITO:
  *   Explicar cada pagina del portal (administrador, empresa y medico) CUANDO LA
  *   PERSONA LO PIDE con el boton «Guía» de la barra superior (o la tecla ?).
@@ -58,8 +61,8 @@
  * ESTADO EN EL NAVEGADOR (localStorage, siempre dentro de try/catch):
  *   - cs_tour_seen  = { usuario: { ruta: version } } (el valor viejo `true` se lee
  *     como version 1). Se marca al ABRIR la intro. Solo controla el punto azul.
- *   - cs_guide_hint = { usuario: true }: el globo «¿Primera vez aquí?» sale una
- *     sola vez por usuario, se va a los 8 s o con cualquier clic.
+ *   - cs_guide_hint_2 = { usuario: true }: la invitacion «¿Primera vez aquí?» sale
+ *     una sola vez por usuario y ofrece el recorrido principal (Journey.js).
  *   - cs_tour_off   = '1': sin punto ni globo (lo usan las grabaciones de video).
  *   - cs_guide_basics = { usuario: true }: ya vio los pasos BASICOS (menu,
  *     buscador, campana, cuenta, boton +, boton Guia). Esos pasos llevan
@@ -72,6 +75,8 @@
  */
 
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { icon } from '../utils/icons.js';
+import { listJourneys, startJourney, isJourneyOpen, journeyPageReady } from './Journey.js';
 
 // ---------------------------------------------------------------------------
 // Pasos compartidos
@@ -185,7 +190,7 @@ export const TOURS = {
       { panel: 'Cola de trabajo', title: 'Cola de trabajo', text: 'Lo que requiere tu acción hoy: por cotizar, aprobar o pagar. Toca una fila para abrirla; si hay varias páginas, usa ‹ ›.' },
       { panel: 'Ingreso CS Travel Group', title: 'Ingreso por aliado', text: 'Cuánto margen deja cada empresa y cada médico aliado. Pasa el cursor o toca una barra para ver el valor exacto.' },
       { sel: '.doctor-status-floating', title: 'Estado de la operación', text: 'Cuántas solicitudes y casos hay en cada etapa, del envío a la finalización.' },
-      { panel: 'Solicitudes recientes', title: 'Lo más reciente', text: 'Las últimas solicitudes que entraron. Toca una para abrirla.' },
+      { panel: 'Solicitudes de empresas recientes', title: 'Lo más reciente', text: 'Las últimas solicitudes que entraron. Toca una para abrirla.' },
       SEARCH, BELL, PROFILE_ADMIN,
     ],
   },
@@ -452,7 +457,50 @@ export const TOURS = {
     ],
   },
 
+  '#/admin/leads': {
+    version: 1,
+    title: 'Contactos web',
+    intro: {
+      que: 'Las personas que dejaron sus datos en la página web de CS Travel Group.',
+      para: 'Responderles rápido y no perder a nadie que pidió información.',
+      como: 'Lee primero los más recientes, abre «Ver detalle» y escríbeles. Con los filtros ves de dónde llegaron.',
+    },
+    steps: [
+      { sel: '.qb-page-hero', title: 'Contactos web', text: 'Cuántas personas han escrito desde el sitio.' },
+      { sel: '.lead-filters', title: 'Buscar y filtrar', text: 'Encuentra a alguien por nombre, correo o empresa, o filtra por la página de origen. «Exportar CSV» lo lleva a Excel.', optional: 'solo sale si hay contactos' },
+      { sel: '.lead-row', title: 'Cada contacto', text: 'Sus datos y lo que pidió. «Ver detalle» abre el mensaje completo.', optional: 'solo sale si hay contactos' },
+    ],
+  },
+  '#/admin/recorrido': {
+    version: 1,
+    title: 'Recorrido del cliente',
+    intro: {
+      que: 'El camino de cada cliente, desde el aliado que lo trajo hasta su pago.',
+      para: 'Ver qué aliados traen viajes que se cierran y en qué etapa se quedan los demás.',
+      como: 'Mira primero el embudo por aliado; luego busca una reserva para ver su historia.',
+    },
+    steps: [
+      { sel: '.qb-page-hero', title: 'Resumen', text: 'Las cifras generales de todos los recorridos.' },
+      { panel: 'Embudo por aliado', title: 'Embudo por aliado', text: 'Cuántos clientes de cada aliado llegan a cada etapa. Donde más bajan es donde conviene hacer seguimiento.' },
+      { panel: 'Recorrido de cada reserva', title: 'La historia de cada reserva', text: 'Busca por código, cliente o empresa y mira qué pasó en cada etapa.' },
+    ],
+  },
+
   // -------------------------------- EMPRESA --------------------------------
+  '#/company/buscar': {
+    version: 1,
+    title: 'Buscar y reservar',
+    intro: {
+      que: 'Una vista previa del buscador de vuelos, hoteles y tours. Los precios son de ejemplo.',
+      para: 'Conocer cómo armarás un viaje por tu cuenta.',
+      como: 'Elige qué buscar, completa la ruta y agrega opciones a «Tu viaje».',
+    },
+    steps: [
+      { sel: '.srch__tabs', title: 'Qué buscas', text: 'Cambia entre vuelos, hoteles y tours. Puedes combinar varios en el mismo viaje.' },
+      { sel: '#srch-form', title: 'Ruta y fechas', text: 'Completa los datos y busca.' },
+      { panel: 'Tu viaje', title: 'Tu viaje', text: 'Lo que elijas se suma aquí, con el total y el espacio para tu código de convenio.' },
+    ],
+  },
   '#/company/dashboard': {
     version: 2,
     title: 'Tu panel',
@@ -621,16 +669,16 @@ export function registerTours(map) {
 // ---------------------------------------------------------------------------
 
 const SEEN_KEY = 'cs_tour_seen';
-const HINT_KEY = 'cs_guide_hint';
+const HINT_KEY = 'cs_guide_hint_2'; // _2: invita al recorrido (el globo viejo solo avisaba)
 const OFF_KEY = 'cs_tour_off';
 const BASICS_KEY = 'cs_guide_basics';
 
-const userKey = (user) => String(user?.id || user?.email || 'anon');
+export const userKey = (user) => String(user?.id || user?.email || 'anon');
 
-function readJson(key) {
+export function readJson(key) {
   try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
 }
-function writeJson(key, value) {
+export function writeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento: no pasa nada */ }
 }
 
@@ -679,7 +727,7 @@ const media = (query) => {
 const isMobile = () => media('(max-width: 768px)');
 /** Hoja inferior en vez de tarjeta flotante. */
 const isSheet = () => media('(max-width: 640px)');
-const reducedMotion = () => media('(prefers-reduced-motion: reduce)');
+export const reducedMotion = () => media('(prefers-reduced-motion: reduce)');
 
 /** Texto comparable: sin tildes, en minusculas y con espacios simples. */
 const norm = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -764,7 +812,7 @@ const hasZone = (step) => Boolean(step.sel || step.panel || step.find);
  * locate(): la zona de un paso ahora mismo.
  * @returns {{ step: object, el: Element|null } | null} null = el paso se salta.
  */
-function locate(step) {
+export function locate(step) {
   const options = [step, ...(step.variants || [])].map(forDevice);
   for (const option of options) {
     if (!hasZone(option)) return { step: option, el: null };
@@ -868,13 +916,31 @@ let current = { route: '', user: null }; // pagina que se esta viendo (para el b
 
 /** true mientras la guia esta abierta. */
 export function isGuideOpen() {
-  return Boolean(active);
+  return Boolean(active) || isJourneyOpen();
 }
 
 const minutes = (n) => {
   const m = Math.max(1, Math.round((n * 8) / 60));
   return `${m} ${m === 1 ? 'minuto' : 'minutos'}`;
 };
+
+const TRIP_STATE = { nuevo: '', pausa: 'Continuar', hecho: 'Completado' };
+
+/** Recorridos completos (data/journeys.js), al pie de la introduccion. */
+function tripsHtml(trips) {
+  if (!trips?.length) return '';
+  return `
+    <section class="cs-guide__trips" aria-label="Recorridos">
+      <h3 class="cs-guide__block-title">Aprende haciendo</h3>
+      <div class="cs-guide__trips-grid">
+        ${trips.map((t) => `
+          <button type="button" class="cs-guide__trip is-${escapeHtml(t.state)}" data-journey="${escapeHtml(t.id)}">
+            <span class="cs-guide__trip-icon">${icon(t.state === 'hecho' ? 'check' : 'plane', { size: 18 })}</span>
+            <span><b>${escapeHtml(t.title)}</b><small>${escapeHtml(TRIP_STATE[t.state] || `${t.minutes} min`)}</small></span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
 
 function introHtml(meta) {
   const block = (icon, tone, title, text) => `
@@ -898,6 +964,7 @@ function introHtml(meta) {
       ${block(ICON.why, 'why', 'Para qué sirve', meta.intro.para)}
       ${block(ICON.how, 'how', 'Cómo se usa', meta.intro.como)}
     </div>
+    ${tripsHtml(meta.trips)}
     ${meta.total ? `<p class="cs-guide__meta">${ICON.clock}<span>${meta.total} ${meta.total === 1 ? 'sección' : 'secciones'} · ${minutes(meta.total)}</span></p>` : ''}`;
 }
 
@@ -912,7 +979,7 @@ function stepHtml(meta, step, index) {
 }
 
 /** Reinicia una animacion CSS de entrada (quita y vuelve a poner la clase). */
-function replay(el, ...classes) {
+export function replay(el, ...classes) {
   el.classList.remove('is-enter', 'is-fwd', 'is-back');
   void el.offsetWidth; // fuerza el reflujo para que la animacion vuelva a correr
   el.classList.add(...classes);
@@ -926,7 +993,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
  * Sin zona: hueco de tamano cero en el centro (asi, al pasar de la intro al
  * primer paso, el hueco "se abre" desde el centro).
  */
-function computeLayout(a) {
+export function computeLayout(a) {
   const W = document.documentElement.clientWidth || window.innerWidth;
   const H = window.innerHeight;
   const { card } = a;
@@ -997,7 +1064,7 @@ function computeLayout(a) {
   return { spot, card: pos };
 }
 
-function applyLayout(a, L) {
+export function applyLayout(a, L) {
   const [dTop, dBottom, dLeft, dRight] = a.dims;
   const W = window.innerWidth;
   const H = window.innerHeight;
@@ -1031,7 +1098,7 @@ function applyLayout(a, L) {
  * se mide la zona EN VIVO, asi el deslizamiento acompana el desplazamiento
  * suave de la pagina y termina justo sobre la zona.
  */
-function animateTo(a, { moveCard }) {
+export function animateTo(a, { moveCard }) {
   cancelAnimationFrame(a.raf);
   const from = a.layout;
   const duration = !from || reducedMotion() ? 0 : 460;
@@ -1039,7 +1106,7 @@ function animateTo(a, { moveCard }) {
   a.tweening = duration > 0;
   a.spot.classList.remove('is-landed');
   const frame = (now) => {
-    if (active !== a) return;
+    if (a.closed) return;
     const live = computeLayout(a);
     const k = duration ? Math.min(1, (now - t0) / duration) : 1;
     if (k < 1) {
@@ -1066,7 +1133,7 @@ function animateTo(a, { moveCard }) {
 }
 
 /** Desplaza la pagina para que la zona quede a la vista (bajo la barra superior). */
-function bringIntoView(a, el) {
+export function bringIntoView(a, el) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   const H = window.innerHeight;
@@ -1149,6 +1216,7 @@ function closeTour({ immediate = false, restoreFocus = true } = {}) {
   const a = active;
   if (!a) return;
   active = null;
+  a.closed = true;
   cancelAnimationFrame(a.raf);
   window.removeEventListener('keydown', a.onKey, true);
   window.removeEventListener('resize', a.onReflow);
@@ -1235,7 +1303,7 @@ export function startTour(route, user, { returnFocus = null } = {}) {
     root,
     route,
     steps,
-    meta: { title, intro, total },
+    meta: { title, intro, total, trips: listJourneys(user) },
     index: 0,
     target: null,
     layout: null,
@@ -1259,6 +1327,8 @@ export function startTour(route, user, { returnFocus = null } = {}) {
   root.addEventListener('click', (event) => {
     // Clic fuera de la tarjeta (en lo oscuro o en el hueco): cerrar.
     if (!a.card.contains(event.target)) { closeTour(); return; }
+    const trip = event.target.closest('[data-journey]');
+    if (trip) { startJourney(trip.dataset.journey, user); return; }
     const dot = event.target.closest('[data-go]');
     if (dot) { go(a, Number(dot.dataset.go)); return; }
     const action = event.target.closest('[data-guide]')?.dataset.guide;
@@ -1354,32 +1424,47 @@ function removeHint() {
   setTimeout(() => hint.remove(), 200);
 }
 
-function showHint(uid) {
+/**
+ * Invitacion de primera vez: ofrece el recorrido principal, sin abrirlo solo.
+ * Sale una vez por persona y se va con «Ahora no», al tocar otra cosa o al
+ * cambiar de pagina.
+ */
+function showHint(uid, user) {
   const btn = document.querySelector('.navbar__guide');
   const host = btn?.closest('.navbar__right');
-  if (!btn || !host || !isVisible(btn) || active || hasOpenModal() || hintShown(uid)) return;
+  if (!btn || !host || !isVisible(btn) || isGuideOpen() || hasOpenModal() || hintShown(uid)) return;
   markHint(uid);
+  const [trip] = listJourneys(user);
   const hint = document.createElement('div');
   hint.className = 'guide-hint';
   hint.setAttribute('role', 'status');
-  hint.innerHTML = isMobile()
-    ? '<strong>¿Primera vez aquí?</strong> Toca este botón y te mostramos esta página.'
+  hint.innerHTML = trip
+    ? `<strong>¿Primera vez aquí?</strong> Te llevamos paso a paso: ${escapeHtml(trip.title.charAt(0).toLowerCase() + trip.title.slice(1))}.
+       <span class="guide-hint__actions">
+         <button type="button" data-hint="go">Empezar · ${escapeHtml(trip.minutes)} min</button>
+         <button type="button" data-hint="no">Ahora no</button>
+       </span>`
     : '<strong>¿Primera vez aquí?</strong> Toca <b>Guía</b> y te mostramos esta página.';
+  if (trip) hint.classList.add('has-actions');
   host.appendChild(hint);
   // La flecha del globo apunta al centro del boton.
   const hostRect = host.getBoundingClientRect();
   const btnRect = btn.getBoundingClientRect();
-  const right = Math.max(0, hostRect.right - btnRect.right);
-  hint.style.right = `${right}px`;
+  hint.style.right = `${Math.max(0, hostRect.right - btnRect.right)}px`;
   hint.style.setProperty('--arrow-right', `${btnRect.width / 2 - 7}px`);
   const dismiss = () => {
-    document.removeEventListener('pointerdown', dismiss, true);
-    document.removeEventListener('keydown', dismiss, true);
+    document.removeEventListener('pointerdown', outside, true);
     removeHint();
   };
-  document.addEventListener('pointerdown', dismiss, true);
-  document.addEventListener('keydown', dismiss, true);
-  hintTimers.hide = setTimeout(dismiss, 8000);
+  const outside = (event) => { if (!hint.contains(event.target)) dismiss(); };
+  hint.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-hint]')?.dataset.hint;
+    if (!choice) return;
+    dismiss();
+    if (choice === 'go') startJourney(trip.id, user);
+  });
+  document.addEventListener('pointerdown', outside, true);
+  if (!trip) hintTimers.hide = setTimeout(dismiss, 8000);
 }
 
 /**
@@ -1390,6 +1475,7 @@ function showHint(uid) {
  */
 export function updateGuideButton(route, user) {
   current = { route, user };
+  journeyPageReady(route);
   clearTimeout(hintTimers.show);
   clearTimeout(hintTimers.hide);
   const btn = document.querySelector('.navbar__guide');
@@ -1403,7 +1489,7 @@ export function updateGuideButton(route, user) {
   btn.classList.toggle('has-news', news);
   btn.setAttribute('aria-label', news ? 'Guía de esta página (nueva)' : 'Guía de esta página');
   if (!off && !hintShown(uid)) {
-    hintTimers.show = setTimeout(() => showHint(uid), 900);
+    hintTimers.show = setTimeout(() => showHint(uid, user), 900);
   }
 }
 
@@ -1437,5 +1523,5 @@ export function auditGuide(route = current.route) {
 // Solo en desarrollo: la instancia que usa la app (con lo registrado mediante
 // registerTours) queda a mano para scripts/verificar-guias.mjs.
 if (import.meta.env.DEV && typeof window !== 'undefined') {
-  window.__csGuide = { TOURS, auditGuide };
+  window.__csGuide = { TOURS, auditGuide, startJourney };
 }
