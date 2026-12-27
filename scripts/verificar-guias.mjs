@@ -82,6 +82,7 @@ async function seedSession(page, role) {
     delete user.password;
     localStorage.setItem('cs_travel_session', JSON.stringify(user));
     localStorage.setItem('cs_tour_off', '1'); // sin globo de primera vez en las pruebas
+    localStorage.removeItem('cs_guide_basics'); // el paso final «La guía, siempre a mano» sale una sola vez
   }, USERS[role]);
 }
 

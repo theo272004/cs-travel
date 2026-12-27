@@ -1,0 +1,225 @@
+/* =============================================================================
+ * journey.css · Recorridos (components/Journey.js, components/guideScenes.js)
+ * Se apoya en guide.css: tokens --guide-*, capa oscura, hueco y tarjeta.
+ *   1. Lista de recorridos en la intro de la guia + invitacion.
+ *   2. Tarjeta: ruta del avion, «Ahora tú», mano.
+ *   3. Final: pase de abordar.
+ *   4. Escenas animadas (.gs).
+ *   5. Celular. 6. Movimiento reducido.
+ * ========================================================================== */
+
+/* 1. LISTA E INVITACION ====================================================== */
+.cs-guide__trips { margin: 6px 24px 0; padding-top: 14px; border-top: 1px solid var(--guide-line); }
+.cs-guide__trips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; }
+.cs-guide__trip {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 9px 12px;
+  border: 1px solid var(--guide-line); border-radius: 14px; background: var(--guide-surface-2);
+  color: var(--guide-text); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.cs-guide__trip:hover { border-color: var(--guide-accent); background: var(--guide-what-bg); }
+.cs-guide__trip:focus-visible, .cs-journey__back:focus-visible { outline: 2px solid var(--guide-accent); outline-offset: 2px; }
+.cs-guide__trip b { display: block; font-size: 0.9rem; line-height: 1.3; }
+.cs-guide__trip small { font-size: 0.8rem; color: var(--guide-muted); }
+.cs-guide__trip.is-pausa small { color: var(--guide-what-fg); font-weight: 700; }
+.cs-guide__trip-icon {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+  background: var(--guide-accent); color: #fff;
+}
+.cs-guide__trip-icon svg { transition: transform 0.35s var(--ease); }
+.cs-guide__trip:hover .cs-guide__trip-icon svg { transform: translate(2px, -2px); }
+.cs-guide__trip.is-hecho .cs-guide__trip-icon { background: var(--guide-what-bg); color: var(--guide-what-fg); }
+
+.guide-hint.has-actions { pointer-events: auto; padding: 14px 16px; }
+.guide-hint__actions { display: flex; gap: 6px; margin-top: 11px; }
+.guide-hint__actions button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff; color: #0a2540;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.guide-hint__actions button + button { background: transparent; color: #fff; }
+.guide-hint__actions button:focus-visible { outline: 2px solid #9cc3ff; outline-offset: 2px; }
+
+/* 2. TARJETA ================================================================= */
+.cs-guide.cs-journey[data-mode="center"] .cs-guide__dim,
+.cs-guide.cs-journey[data-mode="end"] .cs-guide__dim,
+.cs-guide.cs-journey[data-mode=""] .cs-guide__dim { background: var(--guide-dim); }
+.cs-journey .cs-guide__card { width: min(440px, calc(100vw - 24px)); padding: 18px 22px 18px; }
+.cs-journey[data-mode=""] .cs-guide__card { visibility: hidden; }
+.cs-journey .cs-guide__card.is-loading { opacity: 0.6; }
+.cs-journey .cs-guide__card { transition: opacity 0.2s ease; }
+.cs-journey__name { margin: 0 40px 14px 0; font-size: 0.84rem; font-weight: 600; color: var(--guide-muted); }
+
+/* La ruta: linea punteada con el avion en la etapa actual. */
+.cs-journey__track {
+  position: relative; display: flex; justify-content: space-between; margin: 0 0 18px; padding: 26px 0 0; list-style: none;
+}
+.cs-journey__track::before, .cs-journey__track::after {
+  content: ""; position: absolute; top: 11px; left: 9px; right: 9px; border-top: 2px dashed var(--guide-dot);
+}
+.cs-journey__track::after { border-top: 2px solid var(--guide-accent); right: auto; width: calc((100% - 18px) * var(--at)); }
+.cs-journey__track li { flex: 0 0 0; display: flex; justify-content: center; font-size: 0.76rem; font-weight: 600; white-space: nowrap; color: var(--guide-soft); }
+.cs-journey__track li:first-child { justify-content: flex-start; }
+.cs-journey__track li:nth-last-child(2) { justify-content: flex-end; }
+.cs-journey__track li.is-current { color: var(--guide-what-fg); font-weight: 800; }
+.cs-journey__track .cs-journey__plane {
+  position: absolute; z-index: 1; top: 0; left: calc((100% - 24px) * var(--at)); display: grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--guide-accent); color: #fff;
+}
+.cs-journey__plane svg { width: 14px; height: 14px; transform: rotate(45deg); }
+
+.cs-journey__do {
+  display: flex; align-items: center; gap: 12px; margin: 14px 0 0; padding: 10px 14px 10px 10px; border-radius: 14px;
+  background: var(--guide-what-bg); color: var(--guide-text); font-size: 0.93rem;
+}
+.cs-journey__do b { display: block; font-size: 0.8rem; color: var(--guide-what-fg); }
+.cs-journey__do-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--guide-accent); color: #fff; }
+.cs-journey__do-icon .gs-hand { width: 22px; height: 22px; }
+.cs-journey__do-icon .ui-icon, .cs-journey.is-did .cs-journey__do-icon .gs-hand { display: none; }
+.cs-journey.is-did .cs-journey__do-icon .ui-icon { display: block; }
+
+.cs-journey__back { min-height: 38px; padding: 0 10px; margin-left: -10px; border: 0; border-radius: 10px; background: none; color: var(--guide-muted); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.cs-journey__back:hover { color: var(--guide-text); }
+.cs-journey [hidden] { display: none !important; }
+
+/* En «Ahora tú» el hueco deja pasar el clic a la pagina. */
+.cs-journey.is-do .cs-guide__spot { pointer-events: none; }
+.cs-journey__hand { position: fixed; top: 0; left: 0; z-index: 3; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+.cs-journey.is-do.is-in .cs-journey__hand { opacity: 1; }
+.cs-journey.is-did .cs-journey__hand { opacity: 0 !important; }
+.cs-journey__hand .gs-hand { position: absolute; left: -10px; top: -4px; width: 34px; height: 34px; filter: drop-shadow(0 4px 8px rgba(4, 18, 42, 0.35)); animation: j-tap 1.6s var(--ease) infinite; }
+.cs-journey__hand i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--guide-ring); box-sizing: border-box; animation: j-ring 1.6s var(--ease) infinite; }
+.cs-journey__hand.is-gliding i { opacity: 0; animation: none; }
+.cs-journey__hand.is-gliding .gs-hand { animation: none; }
+@keyframes j-tap { 0%, 60%, 100% { transform: translate(8px, 10px); } 30% { transform: none; } }
+@keyframes j-ring { 0%, 25% { transform: scale(0.3); opacity: 0; } 35% { opacity: 0.9; } 90%, 100% { transform: scale(1.3); opacity: 0; } }
+
+/* 3. PASE DE ABORDAR ========================================================= */
+.cs-journey[data-mode="end"] .cs-guide__card { width: min(480px, calc(100vw - 24px)); padding: 0 0 20px; }
+.cs-journey[data-mode="end"] .cs-journey__head { display: none; }
+.cs-journey[data-mode="end"] .cs-guide__footer { padding: 0 24px; }
+.cs-journey[data-mode="end"] .cs-guide__close { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.cs-pass { position: relative; padding: 24px 24px 26px; background: #062b55; color: #fff; }
+/* Muescas y linea de corte del tiquete. */
+.cs-pass::before, .cs-pass::after { content: ""; position: absolute; bottom: -10px; width: 20px; height: 20px; border-radius: 50%; background: #3b4a63; }
+.cs-pass::before { left: -10px; }
+.cs-pass::after { right: -10px; }
+.cs-pass__brand { margin: 0 0 6px; font-size: 0.86rem; font-weight: 600; color: #bcd5f7; }
+.cs-guide.cs-journey .cs-pass__title { margin: 0 44px 20px 0; font-family: var(--font-heading, inherit); font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: #fff; }
+.cs-pass__data { display: grid; gap: 10px; margin: 0; padding-right: 124px; }
+.cs-pass__data dt { font-size: 0.78rem; color: #bcd5f7; }
+.cs-pass__data dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.cs-pass__seal { position: absolute; right: 22px; bottom: -20px; z-index: 1; width: 118px; height: 118px; border-radius: 50%; transform: rotate(-12deg); box-shadow: 0 10px 24px rgba(4, 18, 42, 0.3); animation: j-seal 0.5s var(--ease-panel) 0.45s backwards; }
+@keyframes j-seal { from { opacity: 0; transform: rotate(6deg) scale(1.9); } }
+.cs-pass__learned { display: grid; gap: 9px; margin: 0; padding: 24px 24px 0; list-style: none; border-top: 2px dashed var(--guide-dot); }
+.cs-pass__learned li { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; color: var(--guide-text); }
+.cs-pass__learned li:first-child { padding-right: 120px; }
+.cs-pass__learned svg { flex: none; color: var(--guide-what-fg); }
+.cs-journey[data-mode="end"] .cs-guide__trip { width: calc(100% - 48px); margin: 18px 24px 0; }
+
+/* 4. ESCENAS ================================================================= */
+.gs { display: grid; place-items: center; min-height: 104px; margin-top: 14px; padding: 16px; border-radius: 16px; background: var(--guide-surface-2); color: var(--guide-text); font-size: 0.86rem; overflow: hidden; }
+.gs > div { position: relative; width: 100%; max-width: 340px; }
+.gs .gs-hand { position: absolute; width: 28px; height: 28px; }
+
+.gs-flow { display: flex; justify-content: space-between; padding-top: 30px; }
+.gs-flow__stop { z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--guide-accent); color: #fff; animation: gs-stop 4s linear infinite; }
+.gs-flow__stop:nth-child(2) { animation-delay: 0.7s; } .gs-flow__stop:nth-child(3) { animation-delay: 1.4s; }
+.gs-flow__stop:nth-child(4) { animation-delay: 2.1s; } .gs-flow__stop:nth-child(5) { animation-delay: 2.8s; }
+.gs-flow__line { position: absolute; left: 19px; right: 19px; bottom: 18px; border-top: 2px dashed var(--guide-dot); }
+.gs-flow__plane { position: absolute; top: 0; left: calc(100% - 30px); color: var(--guide-accent); animation: gs-fly 4s linear infinite; }
+.gs-flow__plane svg { transform: rotate(45deg); }
+.gs-flow--end .gs-flow__stop { animation: none; }
+.gs-flow--end .gs-flow__plane { animation: gs-leave 2.4s var(--ease) infinite; }
+@keyframes gs-stop { 0% { background: var(--guide-dot); } 6%, 75% { background: var(--guide-accent); } 82%, 100% { background: var(--guide-dot); } }
+@keyframes gs-fly { 0% { left: 8px; } 70%, 92% { left: calc(100% - 30px); opacity: 1; } 100% { left: calc(100% - 30px); opacity: 0; } }
+@keyframes gs-leave { from { transform: translate(-90px, 14px); opacity: 0; } 40% { opacity: 1; } 80%, 100% { transform: translate(20px, -10px); opacity: 1; } }
+
+.gs-form { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.gs-field { display: block; padding: 8px 12px; border: 1px solid var(--guide-line); border-radius: 11px; background: var(--guide-surface); }
+.gs-field small { display: block; color: var(--guide-muted); }
+.gs-field__arrow { color: var(--guide-accent); } .gs-field__arrow svg { transform: rotate(45deg); }
+.gs-type { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; vertical-align: bottom; animation: gs-type 4s steps(12) infinite; }
+.gs-type--2 { animation-name: gs-type-2; }
+@keyframes gs-type { 0% { max-width: 0; } 28%, 100% { max-width: 100%; } }
+@keyframes gs-type-2 { 0%, 32% { max-width: 0; } 58%, 100% { max-width: 100%; } }
+
+.gs-bell { display: flex; align-items: center; gap: 14px; }
+.gs-bell__icon { position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--guide-surface); }
+.gs-bell__icon svg { width: 24px; height: 24px; transform-origin: 50% 10%; animation: gs-ring 3s ease infinite; }
+.gs-bell__icon i { position: absolute; top: 10px; right: 11px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--guide-surface); background: var(--red-600, #d92d20); }
+.gs-note { flex: 1; padding: 10px 14px; border-radius: 13px; background: var(--guide-surface); animation: gs-note 3s var(--ease) infinite; }
+.gs-note b, .gs-note small { display: block; } .gs-note small { color: var(--guide-muted); }
+@keyframes gs-ring { 0%, 40%, 100% { transform: none; } 8%, 24% { transform: rotate(14deg); } 16%, 32% { transform: rotate(-14deg); } }
+@keyframes gs-note { 0%, 6% { opacity: 0; transform: translateX(-14px); } 22%, 100% { opacity: 1; transform: none; } }
+
+.gs-list { display: grid; gap: 8px; }
+.gs-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 11px; border: 1px solid transparent; background: var(--guide-surface); }
+.gs-row b { width: 26px; height: 8px; border-radius: 9px; background: var(--guide-soft); } .gs-row i { flex: 1; height: 8px; border-radius: 9px; background: var(--guide-line); }
+.gs-row em { font-style: normal; font-size: 0.78rem; font-weight: 700; color: var(--guide-muted); }
+.gs-row.is-on { border-color: var(--guide-accent); } .gs-row.is-on em { color: var(--guide-what-fg); }
+.gs-list .gs-hand { left: 42%; bottom: -8px; animation: gs-press 2.4s var(--ease) infinite; }
+
+.gs-quote { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; border-radius: 13px; background: var(--guide-surface); }
+.gs-quote__lines { flex: 1; display: grid; gap: 7px; } .gs-quote__lines i { height: 8px; border-radius: 9px; background: var(--guide-line); } .gs-quote__lines i:last-child { width: 55%; background: var(--guide-soft); }
+.gs-btn { position: relative; display: grid; place-items: center; width: 118px; height: 38px; border-radius: 999px; background: var(--guide-accent); color: #fff; font-weight: 700; }
+.gs-btn span { grid-area: 1 / 1; display: flex; align-items: center; gap: 5px; }
+.gs-btn__a { opacity: 0; animation: gs-a 3.4s linear infinite; } .gs-btn__b { animation: gs-b 3.4s linear infinite; }
+.gs-quote .gs-hand { right: 34px; bottom: -8px; animation: gs-press-out 3.4s var(--ease) infinite; }
+@keyframes gs-a { 0%, 42% { opacity: 1; } 46%, 100% { opacity: 0; } }
+@keyframes gs-b { 0%, 42% { opacity: 0; } 46%, 100% { opacity: 1; } }
+@keyframes gs-press { 0%, 100% { transform: translate(14px, 14px); } 45%, 60% { transform: none; } }
+@keyframes gs-press-out { 0% { transform: translate(26px, 24px); opacity: 0; } 30%, 50% { transform: none; opacity: 1; } 75%, 100% { transform: translate(26px, 24px); opacity: 0; } }
+
+.gs-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.gs-pay span { padding: 11px; border: 1.5px solid var(--guide-line); border-radius: 12px; background: var(--guide-surface); text-align: center; font-weight: 700; animation: gs-pick 4.8s linear infinite; }
+.gs-pay span:nth-child(2) { animation-delay: 1.2s; } .gs-pay span:nth-child(3) { animation-delay: 2.4s; } .gs-pay span:nth-child(4) { animation-delay: 3.6s; }
+@keyframes gs-pick { 0%, 25%, 100% { border-color: var(--guide-line); } 4%, 21% { border-color: var(--guide-accent); } }
+
+.gs-share { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gs-share__dash { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--guide-accent) 0 7px, transparent 7px 14px); background-size: 14px 2px; animation: gs-dash 0.8s linear infinite; }
+@keyframes gs-dash { to { background-position: 14px 0; } }
+.gs-chip { display: inline-flex; align-items: center; gap: 7px; padding: 10px 13px; border-radius: 12px; background: var(--guide-surface); font-weight: 700; }
+.gs-chip--on { background: var(--guide-accent); color: #fff; }
+.gs-chip--code { border: 1.5px dashed var(--guide-accent); color: var(--guide-what-fg); }
+.gs-people { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--guide-accent); color: #fff; }
+.gs-qr { display: grid; grid-template-columns: repeat(5, 11px); gap: 2px; padding: 7px; border-radius: 9px; background: #fff; }
+.gs-qr i { height: 11px; } .gs-qr i:is(:nth-child(-n+3), :nth-child(5), :nth-child(6), :nth-child(8), :nth-child(11), :nth-child(12), :nth-child(13), :nth-child(10), :nth-child(16), :nth-child(19), :nth-child(21), :nth-child(23), :nth-child(24), :nth-child(25)) { background: #0a2540; }
+.gs-msg { max-width: 150px; padding: 10px 13px; border-radius: 14px 14px 3px 14px; background: var(--guide-accent); color: #fff; line-height: 1.4; }
+
+.gs-docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gs-docs span { position: relative; display: grid; justify-items: center; gap: 5px; padding: 12px 6px; border-radius: 12px; background: var(--guide-surface); }
+.gs-docs i { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--guide-accent); color: #fff; animation: gs-check 4s var(--ease) infinite; }
+.gs-docs span:nth-child(2) i { animation-name: gs-check-2; } .gs-docs span:nth-child(3) i { animation-name: gs-check-3; }
+@keyframes gs-check { 0%, 8% { transform: scale(0); } 14%, 100% { transform: none; } }
+@keyframes gs-check-2 { 0%, 26% { transform: scale(0); } 32%, 100% { transform: none; } }
+@keyframes gs-check-3 { 0%, 44% { transform: scale(0); } 50%, 100% { transform: none; } }
+
+.gs-slider { display: grid; gap: 18px; }
+.gs-slider__bar { position: relative; height: 8px; border-radius: 9px; background: var(--guide-dot); }
+.gs-slider__bar i { position: absolute; inset: 0; border-radius: 9px; background: var(--guide-accent); transform: scaleX(0.6); transform-origin: left; animation: gs-fill 3s ease-in-out infinite alternate; }
+.gs-slider__bar b { position: absolute; top: -7px; left: calc(60% - 11px); width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--guide-accent); box-sizing: border-box; background: #fff; animation: gs-knob 3s ease-in-out infinite alternate; }
+.gs-slider__out { display: flex; align-items: center; gap: 12px; } .gs-slider__out small { white-space: nowrap; color: var(--guide-muted); }
+.gs-slider__gain { flex: 1; height: 14px; border-radius: 9px; background: var(--guide-accent); transform: scaleX(0.6); transform-origin: left; animation: gs-fill 3s ease-in-out infinite alternate; }
+@keyframes gs-fill { from { transform: scaleX(0.15); } to { transform: scaleX(0.8); } }
+@keyframes gs-knob { from { left: calc(15% - 11px); } to { left: calc(80% - 11px); } }
+
+/* 5. CELULAR ================================================================= */
+@media (max-width: 640px) {
+  /* Aire al final de la pagina: sin el, la hoja tapaba las ultimas filas. */
+  .cs-guide-open body { padding-bottom: 60vh; }
+  .cs-guide[data-mode="intro"] .cs-guide__footer { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 12px 18px 16px; background: var(--guide-surface); }
+  .cs-guide__trips { margin-inline: 18px; }
+  .cs-journey .cs-guide__card { width: auto; padding: 20px 16px 14px; }
+  .cs-journey__name { margin-bottom: 10px; }
+  .cs-journey__track { margin-bottom: 14px; }
+  .cs-journey__track li { font-size: 0.72rem; }
+  .cs-journey .gs { min-height: 88px; padding: 14px; }
+  .cs-journey .cs-guide__nav .btn, .cs-journey__back { min-height: 44px; }
+  .cs-journey[data-mode="end"] .cs-guide__card { width: auto; padding: 0 0 16px; }
+  .cs-journey[data-mode="end"] .cs-guide__card::before { display: none; }
+}
+
+/* 6. MOVIMIENTO REDUCIDO ===================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .cs-journey__hand *, .cs-pass__seal, .gs, .gs * { animation: none !important; }
+}
