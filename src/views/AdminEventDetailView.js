@@ -39,9 +39,11 @@ import {
   moneyKpisHtml, whoPaysHtml, planHtml, monthChartHtml, bindMoneyCommon, openContributionModal,
 } from './EventMoneyView.js';
 import {
-  evIcon, money, plural, fmtDay, eventChips, countNode, runCountUp, adminLink, rerender, setHashQuery,
+  evIcon, money, plural, fmtDay, eventChips, countdownText, countNode, runCountUp, adminLink, rerender, setHashQuery,
   setLoading, portal, emptyHtml, exportCsv, accountBadge, relTime, initials,
 } from '../components/EventKit.js';
+import { photoFor, stageNavHtml, bindStageNav, passHtml } from '../components/EventStage.js';
+import '../styles/events-vivo.css';
 
 const TABS = [
   { key: 'resumen', label: 'Resumen', icon: 'grid' },
@@ -121,7 +123,7 @@ function summaryHtml(data, asOrganizer = null) {
   }) : '';
   return `
     ${banner}
-    ${renderOverview(data, { link, extraKpi: service, beforeCharts: asOrganizer ? '' : alertsHtml(data), ruta: !asOrganizer })}`;
+    ${renderOverview(data, { link, extraKpi: service, beforeCharts: asOrganizer ? '' : alertsHtml(data), vivo: !asOrganizer })}`;
 }
 
 /* ---------------------------------------------------------------------------
@@ -592,6 +594,8 @@ function switchTab(tab, { force = false } = {}) {
   const order = TABS.map((t) => t.key);
   const dir = order.indexOf(tab) - order.indexOf(pane.dataset.tab);
   pane.dataset.tab = tab;
+  // Como organizador no se muestran las cifras del administrador en la portada.
+  root.classList.toggle('is-as-org', Boolean(ctxCache.asOrg) && tab === 'resumen');
   ctxCache.query = { tab };
   pane.innerHTML = paneHtml(tab, ctxCache.data, ctxCache.asOrg);
   pane.classList.remove('ev-slide-right', 'ev-slide-left');
@@ -627,29 +631,37 @@ export const AdminEventDetailView = {
     const organizer = (event.organizers || [])[0];
     return `
       <div class="evp evx evx--detail">
-        <div class="page-header ev-head">
-          <div class="ev-head__text">
-            <a class="ev-back" href="#/admin/events">${evIcon('arrowLeft')}Eventos</a>
-            <h1 class="page-title">${escapeHtml(event.title)}</h1>
-            <p class="ev-head__event ev-head__event--sm">${escapeHtml(event.hostDisplayName || '')} · ${plural(data.summary.invitations.total, vocab.cuenta.toLowerCase(), vocab.cuentas.toLowerCase())}${event.originCode ? ` · origen ${escapeHtml(event.originCode)}` : ''}</p>
-            <p class="page-subtitle ev-chips">${eventChips(event)}</p>
+        ${stageNavHtml()}
+        <section class="evx-hero ev-head">
+          <div class="evx-hero__bg" aria-hidden="true"><img src="${escapeHtml(photoFor(event))}" alt="" /></div>
+          <div class="evx-wrap evx-hero__in">
+            <div class="evx-hero__tx">
+              <a class="evx-back" href="#/admin/events">${evIcon('arrowLeft')}Todos los eventos</a>
+              <h1>${escapeHtml(event.title)}. <em>${escapeHtml(countdownText(event))}.</em></h1>
+              <p class="evx-hero__lead">${escapeHtml(event.hostDisplayName || '')} · ${plural(data.summary.invitations.total, vocab.cuenta.toLowerCase(), vocab.cuentas.toLowerCase())}${event.originCode ? ` · origen ${escapeHtml(event.originCode)}` : ''}</p>
+              <p class="ev-chips">${eventChips(event, { withCountdown: false })}</p>
+              <div class="evx-hero__acts">
+                ${organizer ? `<button type="button" class="btn evx-btn evx-btn--glass" id="ev-as-org">${evIcon('eye')}Ver como organizador</button>` : ''}
+                <button type="button" class="btn evx-btn evx-btn--glass" id="ev-people-csv">${evIcon('download')}Exportar personas</button>
+              </div>
+            </div>
+            ${passHtml(event, data.summary)}
           </div>
-          <div class="page-header__actions ev-head__actions">
-            ${organizer ? `<button type="button" class="btn btn--ghost" id="ev-as-org">${evIcon('eye')}Ver como organizador</button>` : ''}
-            <button type="button" class="btn btn--ghost" id="ev-people-csv">${evIcon('download')}Exportar personas</button>
-          </div>
-        </div>
+        </section>
+        <div class="evx-wrap evx-dock">
         <div class="ev-tabs" role="tablist" aria-label="Secciones del evento">
           <span class="ev-tabs__pill" aria-hidden="true"></span>
           ${TABS.map((t) => `<button type="button" role="tab" class="ev-tabs__tab ${t.key === tab ? 'is-active' : ''}" aria-selected="${t.key === tab}" data-tab="${escapeHtml(t.key)}">${evIcon(t.icon)}${escapeHtml(t.label)}</button>`).join('')}
         </div>
-        <div id="ev-tabpane" data-tab="${escapeHtml(tab)}">${paneHtml(tab, data, null)}</div>
+        </div>
+        <div class="evx-wrap" id="ev-tabpane" data-tab="${escapeHtml(tab)}">${paneHtml(tab, data, null)}</div>
       </div>`;
   },
 
   async afterRender() {
     const root = document.querySelector('.evp');
     const { data } = ctxCache;
+    bindStageNav(root);
     movePill(root, { instant: true });
     // Las fuentes llegan después del primer pintado: se vuelve a medir la píldora.
     document.fonts?.ready?.then(() => movePill(root, { instant: true }));

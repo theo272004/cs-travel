@@ -35,6 +35,8 @@ import { confirmDialog } from '../components/ConfirmDialog.js';
 import { registerTours } from '../components/Tour.js';
 import { wireStyledSelects } from '../components/StyledSelect.js';
 import { evIcon, money, plural, fmtRange, TEMPLATE_ICON, setLoading } from '../components/EventKit.js';
+import { photoFor, stageNavHtml, bindStageNav } from '../components/EventStage.js';
+import '../styles/events-vivo.css';
 
 /** Un tono de la familia azul por plantilla (franja de la tarjeta). */
 const TEMPLATE_TONE = { boda: '#5a9df0', promocion: '#0058c1', empresa: '#06244d', otro: '#9cc6ff' };
@@ -70,8 +72,8 @@ function stepTemplate() {
   return `
     <div class="ev-tpls" role="radiogroup" aria-label="Plantilla">
       ${Object.values(EVENT_TEMPLATES).map((t) => `
-        <button type="button" class="ev-tpl ${st.type === t.type ? 'is-on' : ''}" role="radio" aria-checked="${st.type === t.type}" data-tpl="${escapeHtml(t.type)}" style="--tone:${TEMPLATE_TONE[t.type]}">
-          <span class="ev-tpl__ico">${evIcon(TEMPLATE_ICON[t.type])}</span>
+        <button type="button" class="ev-tpl ${st.type === t.type ? 'is-on' : ''}" role="radio" aria-checked="${st.type === t.type}" data-tpl="${escapeHtml(t.type)}">
+          <span class="evx-tpl__photo"><img src="${escapeHtml(photoFor(t))}" alt="" /><span class="ev-tpl__ico">${evIcon(TEMPLATE_ICON[t.type])}</span></span>
           <strong>${escapeHtml(t.label)}</strong>
           <p>${escapeHtml(t.description)}</p>
           <ul>${t.preloads.map((x) => `<li>${evIcon('check')}${escapeHtml(x)}</li>`).join('')}</ul>
@@ -453,15 +455,17 @@ export const AdminEventNewView = {
       organizers = [];
     }
     return `
-      <div class="evp">
-        <div class="page-header ev-head">
-          <div class="ev-head__text">
-            <a class="ev-back" href="#/admin/events">${evIcon('arrowLeft')}Eventos</a>
-            <h1 class="page-title">Nuevo evento</h1>
-            <p class="page-subtitle">Parte de una plantilla: todo se puede ajustar antes de publicar.</p>
+      <div class="evp evx evx--new">
+        ${stageNavHtml()}
+        <section class="evx-hero ev-head">
+          <div class="evx-hero__bg" aria-hidden="true"><img src="${escapeHtml(photoFor({ destination: 'Cartagena' }))}" alt="" /></div>
+          <div class="evx-wrap evx-hero__tx">
+            <a class="evx-back" href="#/admin/events">${evIcon('arrowLeft')}Todos los eventos</a>
+            <h1>Nuevo evento. <em>Listo en cuatro pasos.</em></h1>
+            <p class="evx-hero__lead">Parte de una plantilla: todo se puede ajustar antes de publicar.</p>
           </div>
-        </div>
-        <section class="ev-grid ev-grid--wizard">
+        </section>
+        <section class="evx-wrap ev-grid ev-grid--wizard">
           <div class="panel ev-wizard">
             <ol class="ev-wsteps ev-wsteps--four" aria-hidden="true">${STEPS.map((s, i) => `<li><span>${i + 1}</span>${escapeHtml(s)}</li>`).join('')}</ol>
             <h2 class="panel__title ev-wizard__title" id="ev-wiz-title"></h2>
@@ -484,6 +488,7 @@ export const AdminEventNewView = {
   },
 
   async afterRender() {
+    bindStageNav(document.querySelector('.evx'));
     const root = document.querySelector('.evp');
     paint(root);
     root.querySelector('[data-next]').addEventListener('click', (e) => {
