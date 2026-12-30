@@ -35,10 +35,9 @@ import { confirmDialog } from '../components/ConfirmDialog.js';
 import { registerTours } from '../components/Tour.js';
 import { wireStyledSelects } from '../components/StyledSelect.js';
 import { evIcon, money, plural, fmtRange, TEMPLATE_ICON, setLoading } from '../components/EventKit.js';
-import { TEMPLATE_TONE, AdminEventsView } from './AdminEventsView.js';
 
-// El portafolio muestra «Nuevo evento» solo si el asistente existe.
-AdminEventsView.hasWizard = true;
+/** Un tono de la familia azul por plantilla (franja de la tarjeta). */
+const TEMPLATE_TONE = { boda: '#5a9df0', promocion: '#0058c1', empresa: '#06244d', otro: '#9cc6ff' };
 
 const STEPS = ['Plantilla', 'Datos', 'Paquetes', 'Plan y publicación'];
 const DEFAULT_ADVISOR = { name: 'Andrés Felipe Sánchez De La Parra', phone: '+57 314 610 3599', email: 'reservas@cstravelgroup.com' };

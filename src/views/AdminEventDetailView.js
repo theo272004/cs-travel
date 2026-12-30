@@ -121,7 +121,7 @@ function summaryHtml(data, asOrganizer = null) {
   }) : '';
   return `
     ${banner}
-    ${renderOverview(data, { link, extraKpi: service, beforeCharts: asOrganizer ? '' : alertsHtml(data) })}`;
+    ${renderOverview(data, { link, extraKpi: service, beforeCharts: asOrganizer ? '' : alertsHtml(data), ruta: !asOrganizer })}`;
 }
 
 /* ---------------------------------------------------------------------------
@@ -626,7 +626,7 @@ export const AdminEventDetailView = {
     const vocab = vocabFor(event.type);
     const organizer = (event.organizers || [])[0];
     return `
-      <div class="evp">
+      <div class="evp evx evx--detail">
         <div class="page-header ev-head">
           <div class="ev-head__text">
             <a class="ev-back" href="#/admin/events">${evIcon('arrowLeft')}Eventos</a>

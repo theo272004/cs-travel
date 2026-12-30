@@ -5,10 +5,10 @@
  *   Portafolio de eventos de CS Travel Group: todas las bodas, promociones y viajes
  *   de empresa con sus cifras (confirmados, recaudo, vencido, saldos a favor)
  *   y las próximas metas de todos. Desde aquí se entra a cada evento.
+ *   Cada evento es un tiquete; el elegido abre su ruta (EventFlight.js).
  *
  * DATOS: eventService.getPortfolio() (resúmenes calculados del libro) y, para
- *   el buscador de cuentas y personas, las colecciones eventAccounts y
- *   eventGuests. Solo el admin entra aquí (ruta con role 'admin').
+ *   el buscador de cuentas y personas, getEventView() de cada evento. Solo el admin entra aquí (ruta con role 'admin').
  *
  * DEMO: el ítem «Eventos» del menú va marcado demoOnly: en el portal
  *   desplegado no aparece hasta que exista el backend.
@@ -16,22 +16,21 @@
  */
 
 import { eventService } from '../services/eventServiceClient.js';
-import { apiService } from '../services/apiService.js';
+import { authService } from '../services/authService.js';
+import { showToast } from '../utils/toast.js';
 import * as L from '../utils/eventLedger.js';
 import { getTemplate } from '../utils/eventTemplates.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
-import { StatusBadge } from '../components/StatusBadge.js';
 import { registerTours } from '../components/Tour.js';
 import {
-  evIcon, money, moneyShort, pct, plural, fmtDay, fmtRange, countdownText, TEMPLATE_ICON,
-  countNode, runCountUp, emptyHtml, setHashQuery, dayParts,
+  evIcon, money, moneyShort, pct, plural, fmtRange, countdownText, TEMPLATE_ICON,
+  emptyHtml, setHashQuery, dayParts, initials, remindAccount, setLoading,
 } from '../components/EventKit.js';
-
-/** Un tono de la familia azul por plantilla (franja de la tarjeta). */
-export const TEMPLATE_TONE = { boda: '#5a9df0', promocion: '#0058c1', empresa: '#06244d', otro: '#9cc6ff' };
+import { flightHtml, flyTo, nextGoalHtml } from '../components/EventFlight.js';
+import '../styles/events-ruta.css';
 
 const TYPE_FILTERS = [
-  { key: 'todos', label: 'Todos' },
+  { key: 'todos', label: 'Todos los tipos' },
   { key: 'boda', label: 'Bodas' },
   { key: 'promocion', label: 'Promociones' },
   { key: 'empresa', label: 'Empresa' },
@@ -41,7 +40,7 @@ const STATUS_FILTERS = [
   { key: 'activos', label: 'Activos' },
   { key: 'borrador', label: 'Borradores' },
   { key: 'terminados', label: 'Terminados' },
-  { key: 'todos', label: 'Todos los estados' },
+  { key: 'todos', label: 'Todos' },
 ];
 const STATUS_TEST = {
   activos: (e) => ['abierto', 'cerrado', 'en_viaje'].includes(e.status),
@@ -51,79 +50,141 @@ const STATUS_TEST = {
 };
 
 let cache = null;
-const st = { type: 'todos', status: 'activos', q: '' };
+const st = { type: 'todos', status: 'activos', q: '', sel: null, allTodos: false };
+const TODO_VISIBLE = 5;
 
-function eventCard({ event, summary }) {
-  const tpl = getTemplate(event.type);
-  const t = summary.totals;
-  const p = summary.people;
-  const late30 = summary.alerts.atrasadas30.length;
-  const favor = summary.alerts.saldosAFavor.length;
-  const next = summary.nextMilestone;
+const isActive = STATUS_TEST.activos;
+
+/** Tiquete de un evento: al tocarlo, su ruta se abre debajo. */
+function ticketHtml({ event, summary }) {
+  const on = String(event.id) === String(st.sel);
+  const days = summary.daysToStart;
+  const count = days > 0 ? `<b>${days}</b><small>${days === 1 ? 'día' : 'días'}</small>` : `<small class="evx-ticket__state">${escapeHtml(countdownText(event))}</small>`;
+  const late = summary.byStatus.atrasado || 0;
   return `
-    <a class="ev-pcard" href="#/admin/events/${escapeHtml(event.id)}" style="--tone:${TEMPLATE_TONE[event.type] || TEMPLATE_TONE.otro}">
-      <span class="ev-pcard__stripe" aria-hidden="true"></span>
-      <div class="ev-pcard__top">
-        <span class="ev-pcard__type">${evIcon(TEMPLATE_ICON[event.type] || 'calendar')}${escapeHtml(tpl.label)}</span>
-        ${StatusBadge(event.status)}
-      </div>
-      <h3 class="ev-pcard__title">${escapeHtml(event.title)}</h3>
-      <p class="ev-pcard__host">${escapeHtml(event.hostDisplayName || '')}</p>
-      <p class="ev-pcard__meta">${evIcon('pin')}${escapeHtml(event.destination || '—')}<span>·</span>${evIcon('calendar')}${escapeHtml(fmtRange(event.startDate, event.endDate))}</p>
-      <span class="ev-pcard__count">${evIcon('hourglass')}${escapeHtml(countdownText(event))}</span>
-      <div class="ev-pcard__bars">
-        <div>
-          <span class="ev-pcard__lbl">Confirmados <b>${p.confirmadas} / ${p.cupo || '—'}</b></span>
-          <span class="ev-paycell__bar"><b style="--w:${Math.round(Math.min(1, p.cupo ? p.confirmadas / p.cupo : 0) * 100)}%"></b></span>
-        </div>
-        <div>
-          <span class="ev-pcard__lbl">Recaudo <b>${pct(t.pctRecaudado)}</b></span>
-          <span class="ev-paycell__bar"><b style="--w:${Math.round(Math.min(1, t.pctRecaudado) * 100)}%"></b></span>
-        </div>
-      </div>
-      <dl class="ev-pcard__nums">
-        <div><dt>Recaudado</dt><dd>${moneyShort(t.recaudado)}</dd></div>
-        <div><dt>Por recaudar</dt><dd>${moneyShort(t.porRecaudar)}</dd></div>
-        <div><dt>Vencido</dt><dd class="${t.vencido > 0 ? 'ev-late' : ''}">${moneyShort(t.vencido)}</dd></div>
-      </dl>
-      <div class="ev-pcard__alerts">
-        ${late30 ? `<span class="ev-alert ev-alert--red">${evIcon('alert')}${plural(late30, 'cuenta', 'cuentas')} con más de 30 días de atraso</span>` : ''}
-        ${favor ? `<span class="ev-alert ev-alert--blue">${evIcon('undo')}${plural(favor, 'saldo', 'saldos')} a favor por reembolsar</span>` : ''}
-        ${summary.alerts.metaBaja ? `<span class="ev-alert ev-alert--amber">${evIcon('flag')}Meta del ${escapeHtml(fmtDay(summary.alerts.metaBaja.date))} con recaudo bajo</span>` : ''}
-        ${!late30 && !favor && !summary.alerts.metaBaja ? `<span class="ev-alert ev-alert--ok">${evIcon('checkCircle')}Sin alertas${next ? ` · próxima meta ${escapeHtml(fmtDay(next.date))}` : ''}</span>` : ''}
-      </div>
-      <span class="ev-pcard__open">Abrir evento ${evIcon('arrowRight')}</span>
-    </a>`;
+    <button type="button" class="evx-ticket ${on ? 'is-active' : ''}" data-event="${escapeHtml(event.id)}" aria-pressed="${on}">
+      <span class="evx-ticket__main">
+        <span class="evx-ticket__type">${evIcon(TEMPLATE_ICON[event.type] || 'calendar')}${escapeHtml(getTemplate(event.type).label)}</span>
+        <strong>${escapeHtml(event.destination || event.title)}</strong>
+        <small>${escapeHtml(event.hostDisplayName || event.title)}</small>
+        <span class="evx-ticket__bar"><i style="--w:${Math.round(Math.min(1, summary.totals.pctRecaudado) * 100)}%"></i></span>
+        <span class="evx-ticket__foot"><span>${pct(summary.totals.pctRecaudado)} recaudado</span>${late ? `<span class="evx-ticket__late">${plural(late, 'atrasada')}</span>` : isActive(event) ? '<span>Al día</span>' : ''}</span>
+      </span>
+      <span class="evx-ticket__stub">${count}</span>
+    </button>`;
 }
 
-function upcomingHtml(portfolio) {
-  const rows = [];
-  portfolio.forEach(({ event, summary }) => {
-    (summary.milestones || []).filter((m) => !m.vencida).slice(0, 2).forEach((m) => rows.push({ event, m, next: summary.nextMilestone }));
-  });
-  rows.sort((a, b) => a.m.date.localeCompare(b.m.date));
-  if (!rows.length) return emptyHtml('Sin metas pendientes', 'Cuando haya eventos abiertos, aquí verás sus próximas metas.');
+/** La ruta del evento elegido: qué viaje es, cuánto falta y qué sigue. */
+function routeHtml({ event, summary }) {
+  const t = summary.totals;
+  const p = summary.people;
+  const link = `#/admin/events/${escapeHtml(event.id)}`;
   return `
-    <ul class="ev-upcoming ev-rows">
-      ${rows.slice(0, 8).map(({ event, m, next }) => {
-        const isNext = next && next.key === m.key;
-        const falta = isNext ? next.falta : m.falta;
-        const cuentas = isNext ? next.cuentas : m.cuentas;
+    <article class="evx-route" aria-label="${escapeHtml(event.title)}">
+      <div class="evx-route__info">
+        <p class="evx-route__when">${escapeHtml(countdownText(event))}</p>
+        <h2>${escapeHtml(event.destination || event.title)}</h2>
+        <p class="evx-route__title">${escapeHtml(event.title)}</p>
+        <p class="evx-route__meta">${escapeHtml(fmtRange(event.startDate, event.endDate))}</p>
+        <a class="evx-cta" href="${link}">Abrir evento${evIcon('arrowRight')}</a>
+      </div>
+      <div class="evx-route__map">
+        ${flightHtml(summary)}
+        <p class="evx-route__goal">${nextGoalHtml(summary, money, plural)}</p>
+      </div>
+      <dl class="evx-route__nums">
+        <a href="${link}?tab=personas"><dt>Van al viaje</dt><dd>${p.confirmadas}<small> de ${p.cupo || '—'}</small></dd></a>
+        <a href="${link}?tab=dinero"><dt>Recaudado</dt><dd>${money(t.recaudado)}</dd></a>
+        <a href="${link}?tab=dinero"><dt>Por recaudar</dt><dd>${money(t.porRecaudar)}</dd></a>
+        <a href="${link}?tab=personas&f=atrasados"><dt>Vencido</dt><dd class="${t.vencido > 0 ? 'is-late' : ''}">${money(t.vencido)}</dd></a>
+      </dl>
+    </article>`;
+}
+
+/** Lo que alguien tiene que hacer hoy, de todos los eventos: primero lo más atrasado. */
+function todoItems(portfolio) {
+  const items = [];
+  portfolio.forEach(({ event, summary }) => {
+    summary.accounts.forEach((c) => {
+      if (c.kind !== 'anfitrion' && c.status === 'atrasado') items.push({ kind: 'late', event, c, rank: c.diasAtraso });
+    });
+    summary.alerts.saldosAFavor.forEach((c) => items.push({ kind: 'refund', event, c, rank: 0 }));
+  });
+  return items.sort((x, y) => y.rank - x.rank);
+}
+
+function todoRowsHtml() {
+  const items = todoItems(cache.portfolio.filter(({ event }) => isActive(event)));
+  if (!items.length) return emptyHtml('Todo al día', 'Nadie está atrasado y no hay saldos por devolver.');
+  const shown = st.allTodos ? items : items.slice(0, TODO_VISIBLE);
+  return `
+    <ul class="evx-todo">
+      ${shown.map(({ kind, event, c }) => {
+        const late = kind === 'late';
+        const open = `#/admin/events/${escapeHtml(event.id)}?tab=${late ? 'personas' : 'dinero'}&cuenta=${escapeHtml(c.accountId)}`;
         return `
           <li>
-            <a class="ev-upcoming__row" href="#/admin/events/${escapeHtml(event.id)}?tab=dinero">
-              <span class="ev-upcoming__date"><b>${escapeHtml(dayParts(m.date).day)}</b><small>${escapeHtml(dayParts(m.date).month)}</small></span>
-              <span class="ev-upcoming__main"><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(m.label)} · ${m.daysLeft === 0 ? 'hoy' : `en ${plural(m.daysLeft, 'día')}`}</small></span>
-              <span class="ev-upcoming__amt"><b>${money(falta)}</b><small>faltan en ${plural(cuentas, 'cuenta')}</small></span>
+            <span class="evx-todo__ico ${late ? 'is-late' : ''}">${late ? escapeHtml(initials(c.displayName)) : evIcon('undo')}</span>
+            <a class="evx-todo__txt" href="${open}">
+              <strong>${escapeHtml(c.displayName)}</strong>
+              <small>${late ? `Debe ${money(c.exigible)} desde hace ${plural(c.diasAtraso, 'día')}` : `Tiene ${money(c.aFavor)} a favor por devolver`}</small>
             </a>
+            <span class="evx-todo__trip">${escapeHtml(event.destination || event.title)}</span>
+            ${late ? `<button type="button" class="evx-act" data-remind="${escapeHtml(c.accountId)}" data-of="${escapeHtml(event.id)}">${evIcon('message')}Recordar</button>` : `<a class="evx-act" href="${open}">${evIcon('undo')}Devolver</a>`}
           </li>`;
       }).join('')}
-    </ul>`;
+    </ul>
+    ${items.length > TODO_VISIBLE ? `<button type="button" class="evx-more" id="evx-todo-more">${st.allTodos ? 'Ver menos' : `Ver las otras ${items.length - TODO_VISIBLE}`}</button>` : ''}`;
+}
+
+/** Línea de tiempo de todos los eventos: metas de pago y salidas. */
+function agendaHtml(portfolio) {
+  const rows = [];
+  portfolio.forEach(({ event, summary }) => {
+    const next = summary.nextMilestone;
+    (summary.milestones || []).filter((m) => !m.vencida).forEach((m) => {
+      const falta = next && next.key === m.key ? next.falta : m.falta;
+      rows.push({ date: m.date, trip: false, title: m.label, event, extra: falta > 0 ? `Faltan ${moneyShort(falta)}` : 'Meta cumplida' });
+    });
+    if (summary.daysToStart >= 0) rows.push({ date: event.startDate, trip: true, title: `Salida a ${event.destination || event.title}`, event, extra: plural(summary.people.confirmadas, 'viajero') });
+  });
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  if (!rows.length) return emptyHtml('Sin fechas pendientes', 'Cuando haya eventos abiertos, aquí verás sus metas y salidas.');
+  return `
+    <ol class="evx-agenda">
+      ${rows.slice(0, 6).map((r) => `
+        <li class="${r.trip ? 'is-trip' : ''}">
+          <span class="evx-agenda__date"><b>${escapeHtml(dayParts(r.date).day)}</b>${escapeHtml(dayParts(r.date).month)}</span>
+          <i aria-hidden="true">${r.trip ? evIcon('plane') : ''}</i>
+          <a href="#/admin/events/${escapeHtml(r.event.id)}${r.trip ? '' : '?tab=dinero'}">
+            <strong>${escapeHtml(r.title)}</strong>
+            <small>${r.trip ? '' : `${escapeHtml(r.event.destination || r.event.title)} · `}${escapeHtml(r.extra)}</small>
+          </a>
+        </li>`).join('')}
+    </ol>`;
+}
+
+/**
+ * Cuentas y personas para el buscador. Se piden evento por evento al servidor
+ * (en el portal real las colecciones no se leen sueltas) y solo cuando alguien
+ * busca: así la página abre sin esperar por ellas.
+ */
+function loadPeople() {
+  if (!cache.people) {
+    const actor = authService.getSession();
+    cache.people = Promise.all(cache.portfolio.map(({ event }) => eventService.getEventView(event.id, { actor })))
+      .then((views) => {
+        cache.accounts = views.flatMap((v) => v.accounts);
+        cache.guests = views.flatMap((v) => v.guests);
+      })
+      .catch((error) => { cache.people = null; throw error; });
+  }
+  return cache.people;
 }
 
 function matchesHtml() {
   const q = st.q.trim().toLowerCase();
-  if (q.length < 2 || !cache) return '';
+  if (q.length < 2 || !cache.accounts) return '';
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const nq = norm(q);
   const evById = new Map(cache.portfolio.map((x) => [String(x.event.id), x.event]));
@@ -151,121 +212,156 @@ function matchesHtml() {
     </div>`;
 }
 
-function gridHtml() {
+function filtered() {
   const q = st.q.trim().toLowerCase();
-  const list = cache.portfolio.filter(({ event }) => (st.type === 'todos' || event.type === st.type)
+  return cache.portfolio.filter(({ event }) => (st.type === 'todos' || event.type === st.type)
     && STATUS_TEST[st.status](event)
     && (!q || `${event.title} ${event.hostDisplayName} ${event.destination}`.toLowerCase().includes(q)));
+}
+
+/** Tiquetes y ruta del elegido. Si el filtro lo esconde, se elige el primero. */
+function stageHtml() {
+  const list = filtered();
+  if (!list.length && st.q.trim().length >= 2) return matchesHtml();
+  if (!list.length) return `<div class="evx-panel">${emptyHtml('No hay eventos con esos filtros', 'Cambia el tipo, el estado o la búsqueda.')}</div>`;
+  const chosen = list.find(({ event }) => String(event.id) === String(st.sel)) || list[0];
+  st.sel = String(chosen.event.id);
   return `
     ${matchesHtml()}
-    ${list.length ? `<div class="ev-pgrid ev-rows">${list.map(eventCard).join('')}</div>` : emptyHtml('No hay eventos con esos filtros', 'Cambia la plantilla o el estado.')}`;
+    <div class="evx-tickets" role="group" aria-label="Elige un evento">${list.map(ticketHtml).join('')}</div>
+    <div id="evx-route">${routeHtml(chosen)}</div>`;
 }
 
 export const AdminEventsView = {
   async render(ctx) {
-    const [portfolio, accounts, guests] = await Promise.all([
-      eventService.getPortfolio(),
-      apiService.get('eventAccounts'),
-      apiService.get('eventGuests'),
-    ]);
+    const portfolio = await eventService.getPortfolio();
     portfolio.sort((a, b) => String(a.event.startDate).localeCompare(String(b.event.startDate)));
-    cache = { portfolio, accounts, guests };
+    cache = { portfolio, people: null };
     st.type = TYPE_FILTERS.some((f) => f.key === ctx.query.tipo) ? ctx.query.tipo : 'todos';
     st.status = STATUS_TEST[ctx.query.estado] ? ctx.query.estado : 'activos';
     st.q = '';
-    const active = portfolio.filter(({ event }) => STATUS_TEST.activos(event));
-    const sum = (fn) => active.reduce((s, x) => s + fn(x.summary), 0);
-    const confirmed = sum((s) => s.people.confirmadas);
-    const recaudado = sum((s) => s.totals.recaudado);
-    const vencido = sum((s) => s.totals.vencido);
-    const favor = sum((s) => s.totals.saldosAFavor);
-    const count = (key) => portfolio.filter(({ event }) => key === 'todos' || event.type === key).length;
-    const hasWizard = Boolean(AdminEventsView.hasWizard);
+    st.allTodos = false;
+    const active = portfolio.filter(({ event }) => isActive(event));
+    const todo = todoItems(active).length;
+    const confirmed = active.reduce((s, x) => s + x.summary.people.confirmadas, 0);
+    const recaudado = active.reduce((s, x) => s + x.summary.totals.recaudado, 0);
     return `
-      <div class="evp">
-        <div class="qb-page-hero ev-phero">
+      <div class="evp evx">
+        <header class="evx-head">
           <div>
             <h1 class="page-title">Eventos</h1>
-            <p class="page-subtitle">Bodas, promociones y viajes de empresa: cada invitado con su cuenta.</p>
+            <p class="page-subtitle">${active.length ? `<b>${plural(active.length, 'viaje')}</b> en marcha, <b>${plural(confirmed, 'persona')}</b> y <b>${escapeHtml(moneyShort(recaudado))}</b> recaudados.` : 'Crea el primer viaje de grupo y mira aquí cómo avanza.'}</p>
           </div>
-          <div class="qb-hero-kpis ev-hero-kpis" aria-label="Resumen de eventos activos">
-            <div class="qb-hero-kpi"><strong>${countNode(active.length, 'int')}</strong><span>Eventos activos</span></div>
-            <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${countNode(confirmed, 'int')}</strong><span>Personas confirmadas</span></div>
-            <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${escapeHtml(moneyShort(recaudado))}</strong><span>Recaudado</span></div>
-            <div class="qb-hero-kpi qb-hero-kpi--sep ${vencido > 0 ? 'qb-hero-kpi--alert' : ''}"><strong>${escapeHtml(moneyShort(vencido))}</strong><span>Vencido</span></div>
-            <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${escapeHtml(moneyShort(favor))}</strong><span>Saldos a favor</span></div>
+          <a class="evx-cta evx-head__new" href="#/admin/events/new">${evIcon('plus')}Nuevo evento</a>
+        </header>
+
+        <div class="evx-tools">
+          <label class="ev-search">
+            ${evIcon('search')}
+            <input type="search" class="form__input" id="ev-pf-q" placeholder="Busca un viaje, una familia o una persona" aria-label="Buscar" autocomplete="off" />
+          </label>
+          <div class="evx-seg" role="group" aria-label="Estado">
+            ${STATUS_FILTERS.map((f) => `<button type="button" class="${st.status === f.key ? 'is-active' : ''}" data-status="${escapeHtml(f.key)}" aria-pressed="${st.status === f.key}">${escapeHtml(f.label)}</button>`).join('')}
           </div>
+          <select class="form__input evx-type" id="evx-type" aria-label="Tipo de evento">
+            ${TYPE_FILTERS.map((f) => `<option value="${escapeHtml(f.key)}" ${st.type === f.key ? 'selected' : ''}>${escapeHtml(f.label)}</option>`).join('')}
+          </select>
         </div>
 
-        <section class="ev-grid ev-grid--portfolio">
-          <div class="panel ev-portfolio">
-            <div class="ev-toolbar">
-              <label class="ev-search">
-                ${evIcon('search')}
-                <input type="search" class="form__input" id="ev-pf-q" placeholder="Buscar evento, cuenta o persona..." aria-label="Buscar" autocomplete="off" />
-              </label>
-              <div class="ev-chipbar ev-chipbar--inline" role="group" aria-label="Estado">
-                ${STATUS_FILTERS.map((f) => `<button type="button" class="ev-chipbtn ev-chipbtn--plain ${st.status === f.key ? 'is-active' : ''}" data-status="${escapeHtml(f.key)}" aria-pressed="${st.status === f.key}">${escapeHtml(f.label)}</button>`).join('')}
-              </div>
-              ${hasWizard ? `<a class="btn btn--primary ev-toolbar__cta" href="#/admin/events/new">${evIcon('plus')}Nuevo evento</a>` : ''}
-            </div>
-            <div class="ev-chipbar" role="group" aria-label="Plantilla">
-              ${TYPE_FILTERS.map((f) => `<button type="button" class="ev-chipbtn ${st.type === f.key ? 'is-active' : ''}" data-type="${escapeHtml(f.key)}" aria-pressed="${st.type === f.key}">${f.key !== 'todos' ? evIcon(TEMPLATE_ICON[f.key]) : ''}${escapeHtml(f.label)} <span>${count(f.key)}</span></button>`).join('')}
-            </div>
-            <div id="ev-pf-grid">${gridHtml()}</div>
-          </div>
-          <aside class="panel ev-upcoming-panel">
-            <div class="panel__header"><h2 class="panel__title">Próximas metas</h2><span class="muted ev-small">De todos los eventos</span></div>
-            ${upcomingHtml(active)}
-          </aside>
+        <section id="evx-stage">${stageHtml()}</section>
+
+        <section class="evx-cols">
+          <article class="evx-panel evx-panel--todo">
+            <h2>Por atender${todo ? ` <span>${todo}</span>` : ''}</h2>
+            <div id="evx-todo">${todoRowsHtml()}</div>
+          </article>
+          <article class="evx-panel evx-panel--agenda">
+            <h2>Lo que viene</h2>
+            ${agendaHtml(active)}
+          </article>
         </section>
       </div>`;
   },
 
   async afterRender() {
-    const root = document.querySelector('.evp');
-    const grid = root.querySelector('#ev-pf-grid');
-    const paint = () => {
-      grid.innerHTML = gridHtml();
-      grid.classList.remove('is-swapping');
-      void grid.offsetWidth;
-      grid.classList.add('is-swapping');
-    };
-    root.querySelectorAll('[data-type]').forEach((b) => b.addEventListener('click', () => {
-      st.type = b.dataset.type;
-      root.querySelectorAll('[data-type]').forEach((x) => { x.classList.toggle('is-active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      setHashQuery({ tipo: st.type });
-      paint();
-    }));
+    const root = document.querySelector('.evx');
+    const stage = root.querySelector('#evx-stage');
+    const paint = () => { stage.innerHTML = stageHtml(); flyTo(stage); };
+    flyTo(stage);
+
+    stage.addEventListener('click', (e) => {
+      const ticket = e.target.closest('[data-event]');
+      if (!ticket || ticket.dataset.event === st.sel) return;
+      st.sel = ticket.dataset.event;
+      stage.querySelectorAll('[data-event]').forEach((x) => { x.classList.toggle('is-active', x === ticket); x.setAttribute('aria-pressed', String(x === ticket)); });
+      const route = stage.querySelector('#evx-route');
+      route.innerHTML = routeHtml(cache.portfolio.find(({ event }) => String(event.id) === st.sel));
+      flyTo(route);
+    });
     root.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => {
       st.status = b.dataset.status;
       root.querySelectorAll('[data-status]').forEach((x) => { x.classList.toggle('is-active', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       setHashQuery({ estado: st.status === 'activos' ? null : st.status });
       paint();
     }));
+    root.querySelector('#evx-type').addEventListener('change', (e) => {
+      st.type = e.target.value;
+      setHashQuery({ tipo: st.type });
+      paint();
+    });
     let t = null;
     root.querySelector('#ev-pf-q').addEventListener('input', (e) => {
       clearTimeout(t);
-      t = setTimeout(() => { st.q = e.target.value; grid.innerHTML = gridHtml(); }, 140);
+      t = setTimeout(async () => {
+        st.q = e.target.value;
+        if (st.q.trim().length >= 2) {
+          try { await loadPeople(); } catch { showToast('No se pudieron cargar las personas. Intenta de nuevo.', 'error'); }
+        }
+        if (stage.isConnected) paint();
+      }, 180);
     });
-    runCountUp(root);
+    const todo = root.querySelector('#evx-todo');
+    todo.addEventListener('click', async (e) => {
+      if (e.target.closest('#evx-todo-more')) { st.allTodos = !st.allTodos; todo.innerHTML = todoRowsHtml(); return; }
+      const btn = e.target.closest('[data-remind]');
+      if (!btn) return;
+      const { event } = cache.portfolio.find((x) => String(x.event.id) === btn.dataset.of) || {};
+      if (!event) return;
+      // La cuenta sale del evento: el resumen no trae su enlace ni su último recordatorio.
+      let account = null;
+      setLoading(btn, true);
+      try {
+        const data = await eventService.getEventView(event.id, { actor: authService.getSession() });
+        account = data.accounts.find((a) => L.sameId(a.id, btn.dataset.remind));
+      } catch (error) {
+        showToast(error.message || 'No se pudo abrir la cuenta.', 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+      if (!account) return;
+      const updated = await remindAccount({ event, account, button: btn });
+      if (updated) {
+        btn.classList.add('is-done');
+        btn.innerHTML = `${evIcon('check')}Enviado`;
+      }
+    });
   },
 };
 
 registerTours({
   '#/admin/events': {
-    version: 1,
+    version: 2,
     title: 'Eventos',
     intro: {
       que: 'Todos los viajes de grupo: bodas, promociones de colegio y viajes de incentivo de empresas.',
-      para: 'Ver de un vistazo cómo va cada evento (confirmados, recaudo y alertas) y entrar a gestionarlo.',
-      como: 'Filtra por plantilla o estado, busca un evento, una cuenta o una persona, y toca una tarjeta para abrir el evento.',
+      para: 'Ver de un vistazo cómo va cada viaje y resolver lo pendiente sin entrar a cada uno.',
+      como: 'Toca un tiquete para ver su ruta de pagos. Abajo está lo que hay que atender y las fechas que vienen.',
     },
     steps: [
-      { sel: '.ev-hero-kpis', title: 'Resumen', text: 'Eventos activos, personas confirmadas, lo recaudado, lo vencido y los saldos a favor por devolver.' },
-      { sel: '.ev-portfolio .ev-toolbar', title: 'Buscar y filtrar', text: 'El buscador también encuentra cuentas y personas de cualquier evento.' },
-      { sel: '.ev-pgrid', title: 'Tarjetas de evento', text: 'Confirmados frente al cupo, porcentaje de recaudo y las alertas: atrasos de más de 30 días, saldos a favor y metas con recaudo bajo.' },
-      { panel: 'Próximas metas', title: 'Próximas metas', text: 'Las fechas que vienen en todos los eventos y cuánto falta para cumplirlas.' },
+      { sel: '.evx-tickets', title: 'Tus viajes', text: 'Un tiquete por evento, del más cercano al más lejano, con los días que faltan y cuánto va recaudado.' },
+      { sel: '.evx-route', title: 'La ruta del viaje', text: 'El avión está donde va el recaudo de hoy. Cada punto es una meta del plan de pagos, con su fecha.' },
+      { sel: '.evx-panel--todo', title: 'Por atender', text: 'Cuentas atrasadas y saldos por devolver de todos los viajes. «Recordar» abre WhatsApp con el enlace personal y queda registrado.' },
+      { sel: '.evx-panel--agenda', title: 'Lo que viene', text: 'Las próximas metas de pago y las salidas, en orden.' },
     ],
   },
 });

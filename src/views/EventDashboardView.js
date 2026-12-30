@@ -31,6 +31,8 @@ import {
   countNode, runCountUp, progressBar, stagesHtml, activityHtml, advisorStrip,
   accountBadge, subLine, isPendingRsvp, organizerLink, remindAccount, openAccountDrawer, emptyHtml, refreshEventBell,
 } from '../components/EventKit.js';
+import { flightHtml, flyTo, nextGoalHtml } from '../components/EventFlight.js';
+import '../styles/events-ruta.css';
 
 /* ---------------------------------------------------------------------------
  * Piezas del resumen (compartidas con el admin)
@@ -73,6 +75,27 @@ function heroHtml(data) {
       ${next ? `<p>La <b>próxima meta</b> del evento es el ${escapeHtml(fmtDayLong(next.date))}. Para cumplirla faltan ${money(next.falta)} en ${plural(next.cuentas, 'cuenta')} (sin contar lo que ya está vencido).</p>` : ''}
       <p class="info-modal__hint">Las metas se recalculan solas cuando llega un aporte, alguien cancela o cambia de paquete.</p>
     </div>`;
+}
+
+/** Hero del administrador: el recaudo como la ruta del viaje (EventFlight.js). */
+function rutaHtml(data) {
+  const { summary } = data;
+  const t = summary.totals;
+  const behind = t.metaAHoy - t.recaudado;
+  return `
+    <article class="evx-route evx-route--one" aria-label="Recaudo del evento">
+      <div class="evx-route__info">
+        <p class="evx-route__when">Recaudado</p>
+        <h2>${countNode(t.recaudado)}</h2>
+        <p class="evx-route__title">de ${money(t.valor)}</p>
+        <p class="evx-route__meta">${behind > 0 ? `A hoy deberían ir ${money(t.metaAHoy)}: faltan ${money(behind)}.` : `Va por encima de lo esperado a hoy (${money(t.metaAHoy)}).`}</p>
+        ${t.vencido > 0 ? `<p class="evx-route__late">${money(t.vencido)} vencidos en ${plural(summary.byStatus.atrasado || 0, 'cuenta')}</p>` : ''}
+      </div>
+      <div class="evx-route__map">
+        ${flightHtml(summary)}
+        <p class="evx-route__goal">${nextGoalHtml(summary, money, plural)}</p>
+      </div>
+    </article>`;
 }
 
 const PEND_CATS = [
@@ -269,7 +292,20 @@ function activityPanelHtml(data) {
  * Secciones del resumen (hero + Pendientes, indicadores, gráficos, etapas y
  * actividad). `link` arma los enlaces (organizerLink o adminLink de EventKit).
  */
-export function renderOverview(data, { link = organizerLink(data.event.id), extraKpi = '', beforeCharts = '' } = {}) {
+export function renderOverview(data, { link = organizerLink(data.event.id), extraKpi = '', beforeCharts = '', ruta = false } = {}) {
+  // Panel del administrador: la ruta manda y las etapas acompañan a Pendientes.
+  if (ruta) {
+    return `
+      ${rutaHtml(data)}
+      ${kpisHtml(data, link, { extra: extraKpi })}
+      <section class="evx-cols">
+        ${pendingPanelHtml(data, link)}
+        ${stagesPanelHtml(data)}
+      </section>
+      ${beforeCharts}
+      ${chartsHtml(data)}
+      ${activityPanelHtml(data)}`;
+  }
   return `
     <section class="doctor-top-grid ev-top" aria-label="Recaudo y pendientes">
       ${heroHtml(data)}
@@ -312,6 +348,7 @@ export function bindOverview(root, data, { onChange, onContribute } = {}) {
     }
   });
   bindInfoModals();
+  flyTo(root);
   runCountUp(root);
 }
 
