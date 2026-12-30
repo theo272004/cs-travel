@@ -5,7 +5,7 @@
  *   Portafolio de eventos de CS Travel Group: todas las bodas, promociones y viajes
  *   de empresa con sus cifras (confirmados, recaudo, vencido, saldos a favor)
  *   y las próximas metas de todos. Desde aquí se entra a cada evento.
- *   El viaje elegido toma la portada con su pasabordo (EventStage.js).
+ *   El viaje elegido se abre al lado, como pasabordo (EventStage.js).
  *
  * DATOS: eventService.getPortfolio() (resúmenes calculados del libro) y, para
  *   el buscador de cuentas y personas, getEventView() de cada evento. Solo el admin entra aquí (ruta con role 'admin').
@@ -26,7 +26,7 @@ import {
   evIcon, money, moneyShort, plural, fmtRange, countdownText, TEMPLATE_ICON,
   emptyHtml, setHashQuery, dayParts, initials, remindAccount, setLoading,
 } from '../components/EventKit.js';
-import { photoFor, stageNavHtml, bindStageNav, passHtml, lateText } from '../components/EventStage.js';
+import { photoFor, bindStageBar, passHtml, lateText } from '../components/EventStage.js';
 import '../styles/events-vivo.css';
 
 const TYPE_FILTERS = [
@@ -55,29 +55,26 @@ const TODO_VISIBLE = 5;
 
 const isActive = STATUS_TEST.activos;
 
-/** Título de portada: el destino y, en amarillo, cuánto falta. */
-function heroTextHtml({ event, summary }) {
-  const days = summary.daysToStart;
-  const when = days > 1 ? `En ${days} días.` : `${countdownText(event)}.`;
+/** Sobre la foto del pasabordo: el destino, cuánto falta y la entrada al viaje. */
+function tripHeadHtml(event) {
   return `
-    <div class="evx-hero__tx">
-      <p class="evx-eyebrow">${escapeHtml(getTemplate(event.type).label)} · ${escapeHtml(fmtRange(event.startDate, event.endDate))}</p>
-      <h1>${escapeHtml(event.destination || event.title)}. <em>${escapeHtml(when)}</em></h1>
-      <p class="evx-hero__lead">${escapeHtml(event.title)}<br>${escapeHtml(event.hostDisplayName || '')}</p>
-      <a class="evx-btn evx-btn--sun" href="#/admin/events/${escapeHtml(event.id)}">Abrir viaje${evIcon('arrowRight')}</a>
-    </div>`;
+    <div class="evx-trip__tx">
+      <h2>${escapeHtml(event.destination || event.title)}</h2>
+      <p>${escapeHtml(event.title)} · ${escapeHtml(fmtRange(event.startDate, event.endDate))}</p>
+    </div>
+    <a class="evx-btn evx-btn--sun" href="#/admin/events/${escapeHtml(event.id)}">Abrir viaje${evIcon('arrowRight')}</a>`;
 }
 
-/** Miniatura de un viaje en el carril: al tocarla, toma la portada. */
+/** Miniatura de un viaje en el carril: al tocarla se abre su pasabordo. */
 function cardHtml({ event, summary }) {
   const on = String(event.id) === String(st.sel);
   const days = summary.daysToStart;
   return `
     <button type="button" class="evx-card ${on ? 'is-active' : ''}" data-event="${escapeHtml(event.id)}" aria-pressed="${on}">
       <img src="${escapeHtml(photoFor(event))}" alt="" />
-      <span class="evx-card__days">${days > 0 ? plural(days, 'día') : escapeHtml(countdownText(event))}</span>
-      <span class="evx-card__tx"><strong>${escapeHtml(event.destination || event.title)}</strong><small>${isActive(event) ? escapeHtml(lateText(summary)) : escapeHtml(event.title)}</small></span>
-      <span class="evx-card__bar"><i style="--w:${Math.round(Math.min(1, summary.totals.pctRecaudado) * 100)}%"></i></span>
+      <span class="evx-card__tx"><strong>${escapeHtml(event.destination || event.title)}</strong><small>${isActive(event) ? escapeHtml(lateText(summary)) : escapeHtml(event.title)}</small>
+        <span class="evx-card__bar"><i style="--w:${Math.round(Math.min(1, summary.totals.pctRecaudado) * 100)}%"></i></span></span>
+      <span class="evx-card__days">${days > 0 ? `<b>${days}</b>${days === 1 ? 'día' : 'días'}` : escapeHtml(countdownText(event))}</span>
     </button>`;
 }
 
@@ -198,16 +195,16 @@ function filtered() {
   return q && !hits.length ? base : hits;
 }
 
-/** Viaje en portada. Si el filtro lo esconde, pasa el primero de la lista. */
+/** Viaje elegido. Si el filtro lo esconde, pasa el primero de la lista. */
 function chosenOf(list) {
   const chosen = list.find(({ event }) => String(event.id) === String(st.sel)) || list[0];
   if (chosen) st.sel = String(chosen.event.id);
   return chosen;
 }
 
-const heroHtml = (item) => (item
-  ? `${heroTextHtml(item)}${passHtml(item.event, item.summary)}`
-  : `<div class="evx-hero__tx"><h1>Tus viajes de grupo. <em>En un solo lugar.</em></h1><p class="evx-hero__lead">No hay eventos con esos filtros. Cambia el estado o el tipo, o crea uno nuevo.</p></div>`);
+const tripHtml = (item) => (item
+  ? passHtml(item.event, item.summary, tripHeadHtml(item.event))
+  : `<div class="evx-panel">${emptyHtml('No hay eventos con esos filtros', 'Cambia el estado o el tipo, o crea uno nuevo.')}</div>`);
 
 const railHtml = (list) => list.map(cardHtml).join('');
 
@@ -228,77 +225,58 @@ export const AdminEventsView = {
     const chosen = chosenOf(list);
     return `
       <div class="evp evx">
-        ${stageNavHtml()}
-        <section class="evx-hero" aria-label="Viaje en portada">
-          <div class="evx-hero__bg" aria-hidden="true">${chosen ? `<img src="${escapeHtml(photoFor(chosen.event))}" alt="" />` : ''}</div>
-          <div class="evx-wrap evx-hero__in" id="evx-hero">${heroHtml(chosen)}</div>
-          <div class="evx-wrap evx-rail" role="group" aria-label="Elige un viaje">${railHtml(list)}</div>
-        </section>
+        <header class="evx-head">
+          <h1>Eventos</h1>
+          <p>${active.length ? `${plural(active.length, 'viaje')} en marcha · ${plural(confirmed, 'persona')} · ${escapeHtml(moneyShort(recaudado))} recaudados` : 'Crea el primer viaje de grupo y mira aquí cómo avanza.'}</p>
+        </header>
 
-        <div class="evx-wrap evx-dock">
-          <div class="evx-bar">
-            <label class="evx-bar__q">
-              <span>Buscar</span>
-              <input type="search" id="ev-pf-q" placeholder="Un viaje, una familia o una persona" autocomplete="off" />
-            </label>
-            <div class="evx-seg" role="group" aria-label="Estado">
-              ${STATUS_FILTERS.map((f) => `<button type="button" class="${st.status === f.key ? 'is-active' : ''}" data-status="${escapeHtml(f.key)}" aria-pressed="${st.status === f.key}">${escapeHtml(f.label)}</button>`).join('')}
-            </div>
-            <div class="evx-bar__type">
-              <select class="form__input" id="evx-type" aria-label="Tipo de evento">
-                ${TYPE_FILTERS.map((f) => `<option value="${escapeHtml(f.key)}" ${st.type === f.key ? 'selected' : ''}>${escapeHtml(f.label)}</option>`).join('')}
-              </select>
-            </div>
-            <a class="evx-btn evx-btn--navy" href="#/admin/events/new">${evIcon('plus')}Nuevo evento</a>
+        <div class="evx-tools">
+          <div class="evx-find">
+            <label class="evx-q">${evIcon('search')}<input type="search" id="ev-pf-q" placeholder="Busca un viaje o una persona" aria-label="Buscar" autocomplete="off" /></label>
+            <div id="evx-found"></div>
           </div>
-          <div id="evx-found"></div>
+          <div class="evx-seg" role="group" aria-label="Estado">
+            ${STATUS_FILTERS.map((f) => `<button type="button" class="${st.status === f.key ? 'is-active' : ''}" data-status="${escapeHtml(f.key)}" aria-pressed="${st.status === f.key}">${escapeHtml(f.label)}</button>`).join('')}
+          </div>
+          <div class="evx-type">
+            <select class="form__input" id="evx-type" aria-label="Tipo de evento">
+              ${TYPE_FILTERS.map((f) => `<option value="${escapeHtml(f.key)}" ${st.type === f.key ? 'selected' : ''}>${escapeHtml(f.label)}</option>`).join('')}
+            </select>
+          </div>
+          <a class="evx-btn evx-btn--navy" href="#/admin/events/new">${evIcon('plus')}Nuevo evento</a>
         </div>
 
-        <section class="evx-sec evx-wrap evx-split">
-          <header>
-            <h2>${todo ? `Hoy hay ${plural(todo, 'cosa')} por resolver` : 'Hoy está todo resuelto'}</h2>
-            <p>${active.length ? `Llevas ${plural(active.length, 'viaje')} en marcha, ${plural(confirmed, 'persona')} confirmadas y ${escapeHtml(moneyShort(recaudado))} recaudados.` : 'Crea el primer viaje de grupo y mira aquí cómo avanza.'}</p>
-          </header>
-          <div id="evx-todo">${todoRowsHtml()}</div>
-        </section>
+        <div class="evx-rail" role="group" aria-label="Elige un viaje">${railHtml(list)}</div>
 
-        <section class="evx-night">
-          <div class="evx-wrap">
-            <h2>Lo que viene</h2>
-            ${agendaHtml(active)}
-          </div>
+        <div class="evx-work">
+          <section id="evx-trip" aria-live="polite">${tripHtml(chosen)}</section>
+          <section class="evx-panel evx-panel--todo">
+            <h2>Por resolver${todo ? ` <span>${todo}</span>` : ''}</h2>
+            <div id="evx-todo">${todoRowsHtml()}</div>
+          </section>
+        </div>
+
+        <section class="evx-panel">
+          <h2>Lo que viene</h2>
+          ${agendaHtml(active)}
         </section>
       </div>`;
   },
 
   async afterRender() {
     const root = document.querySelector('.evx');
-    const hero = root.querySelector('#evx-hero');
-    const bg = root.querySelector('.evx-hero__bg');
+    const trip = root.querySelector('#evx-trip');
     const rail = root.querySelector('.evx-rail');
     const found = root.querySelector('#evx-found');
-    bindStageNav(root);
-
-    /** Pone un viaje en portada: la foto nueva entra sobre la anterior. */
-    const show = (item) => {
-      hero.innerHTML = heroHtml(item);
-      if (!item) return;
-      const src = photoFor(item.event);
-      const last = bg.lastElementChild;
-      if (last && last.getAttribute('src') === src) return;
-      const img = new Image();
-      img.alt = '';
-      img.src = src;
-      bg.append(img);
-      setTimeout(() => { while (bg.children.length > 1 && bg.lastElementChild !== bg.firstElementChild) bg.firstElementChild.remove(); }, 1000);
-    };
+    bindStageBar(root);
+    const show = (item) => { trip.innerHTML = tripHtml(item); };
     const paint = () => {
       const list = filtered();
       const before = st.sel;
       const chosen = chosenOf(list);
       rail.innerHTML = railHtml(list);
       found.innerHTML = matchesHtml();
-      if (!chosen || String(before) !== st.sel || !hero.querySelector('.evx-pass')) show(chosen);
+      if (!chosen || String(before) !== st.sel || !trip.querySelector('.evx-pass')) show(chosen);
     };
 
     rail.addEventListener('click', (e) => {
@@ -327,11 +305,7 @@ export const AdminEventsView = {
         if (st.q.trim().length >= 2) {
           try { await loadPeople(); } catch { showToast('No se pudieron cargar las personas. Intenta de nuevo.', 'error'); }
         }
-        if (!root.isConnected) return;
-        paint();
-        // Los resultados salen bajo la barra: se sube para que se vean completos.
-        const top = root.querySelector('.evx-bar').getBoundingClientRect().top;
-        if (found.innerHTML.trim() && top > window.innerHeight / 2) window.scrollBy({ top: top - 100, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        if (root.isConnected) paint();
       }, 180);
     });
     const todo = root.querySelector('#evx-todo');
@@ -364,17 +338,17 @@ export const AdminEventsView = {
 
 registerTours({
   '#/admin/events': {
-    version: 3,
+    version: 4,
     title: 'Eventos',
     intro: {
       que: 'Todos los viajes de grupo: bodas, promociones de colegio y viajes de incentivo de empresas.',
       para: 'Ver de un vistazo cómo va cada viaje y resolver lo pendiente sin entrar a cada uno.',
-      como: 'Toca la foto de un viaje para ponerlo en portada. Abajo está lo que hay que atender y las fechas que vienen.',
+      como: 'Toca la foto de un viaje para ver su pasabordo. Abajo está lo que hay que atender y las fechas que vienen.',
     },
     steps: [
       { sel: '.evx-rail', title: 'Tus viajes', text: 'Una foto por viaje, del más cercano al más lejano. La línea amarilla es lo que va recaudado.' },
       { sel: '.evx-pass', title: 'El pasabordo', text: 'El avión va de lo recaudado al valor del viaje. Cada desprendible es una meta de pago: la que ya se cumplió queda sellada.' },
-      { sel: '.evx-bar', title: 'Buscar y crear', text: 'Encuentra un viaje, una familia o una persona, filtra por estado o tipo, o crea un evento nuevo.' },
+      { sel: '.evx-tools', title: 'Buscar y crear', text: 'Encuentra un viaje, una familia o una persona, filtra por estado o tipo, o crea un evento nuevo.' },
       { sel: '#evx-todo', title: 'Por resolver', text: 'Cuentas atrasadas y saldos por devolver de todos los viajes. «Recordar» abre WhatsApp con el enlace personal y queda registrado.' },
       { sel: '.evx-days', title: 'Lo que viene', text: 'Las próximas metas de pago y las salidas, en orden.' },
     ],

@@ -3,7 +3,7 @@
  * =============================================================================
  * PROPOSITO:
  *   Las piezas del panel de Eventos del administrador con el estilo de la web
- *   (versión dinámica): menú superior, foto de portada y el pasabordo, donde
+ *   (versión dinámica): las fotos de cada viaje y el pasabordo, donde
  *   cada desprendible es una meta del plan de pagos. Una meta cumplida ya está
  *   sellada y desprendida.
  *
@@ -15,7 +15,6 @@
 
 import { evIcon, fmtDay, money, moneyShort, pct, plural } from './EventKit.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
-import logoCs from '../assets/logo-cs.png';
 import cartagena from '../assets/eventos/cartagena.webp';
 import boda from '../assets/eventos/boda.webp';
 import promocion from '../assets/eventos/promocion.webp';
@@ -24,37 +23,17 @@ import otro from '../assets/eventos/otro.webp';
 
 const BY_TYPE = { boda, promocion, empresa, otro };
 
-/** Foto de portada: la del destino si la tenemos; si no, la del tipo de viaje. */
+/** Foto del viaje: la del destino si la tenemos; si no, la del tipo de viaje. */
 export function photoFor(event) {
   if (/cartagena/i.test(event.destination || '')) return cartagena;
   return BY_TYPE[event.type] || otro;
 }
 
-const NAV = [
-  ['Panel', '#/admin/dashboard'],
-  ['Operaciones', '#/admin/requests'],
-  ['Eventos', '#/admin/events'],
-  ['Aliados', '#/admin/allies'],
-  ['Cobros', '#/admin/payments'],
-];
-
-/** Menú superior. «Menú» abre el lateral completo, que aquí queda guardado. */
-export function stageNavHtml() {
-  return `
-    <nav class="evx-nav" aria-label="Secciones principales">
-      <button type="button" class="evx-nav__menu" data-action="toggle-sidebar" aria-label="Abrir el menú completo"><i></i><i></i></button>
-      <a class="evx-nav__logo" href="#/admin/dashboard" aria-label="Ir al panel"><img src="${escapeHtml(logoCs)}" alt="" /></a>
-      <div class="evx-nav__links">
-        ${NAV.map(([label, hash]) => `<a href="${hash}" ${label === 'Eventos' ? 'class="is-active" aria-current="page"' : ''}>${label}</a>`).join('')}
-      </div>
-    </nav>`;
-}
-
-/** El menú es transparente sobre la foto y blanco al bajar. */
-export function bindStageNav(root) {
+/** La barra superior es transparente arriba y clara al bajar. */
+export function bindStageBar(root) {
   const onScroll = () => {
     if (!root.isConnected) { window.removeEventListener('scroll', onScroll); return; }
-    root.classList.toggle('is-down', window.scrollY > 40);
+    root.classList.toggle('is-down', window.scrollY > 12);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -78,8 +57,8 @@ function stubHtml(m, next) {
     </li>`;
 }
 
-/** El pasabordo del viaje: de lo recaudado al valor total, y sus metas. */
-export function passHtml(event, summary) {
+/** El pasabordo del viaje: de lo recaudado al valor total, y sus metas. `head` va sobre la foto. */
+export function passHtml(event, summary, head = '') {
   const t = summary.totals;
   const p = summary.people;
   const link = `#/admin/events/${escapeHtml(event.id)}`;
@@ -87,6 +66,7 @@ export function passHtml(event, summary) {
   const ratio = Math.max(0, Math.min(1, t.pctRecaudado || 0));
   return `
     <article class="evx-pass" aria-label="Recaudo de ${escapeHtml(event.title)}">
+      <div class="evx-pass__photo"><img src="${escapeHtml(photoFor(event))}" alt="" />${head}</div>
       <div class="evx-pass__top">
         <div class="evx-pass__route">
           <p><b>${escapeHtml(moneyShort(t.recaudado))}</b><small>recaudados</small></p>

@@ -272,14 +272,16 @@ function activityPanelHtml(data) {
  * actividad). `link` arma los enlaces (organizerLink o adminLink de EventKit).
  */
 export function renderOverview(data, { link = organizerLink(data.event.id), extraKpi = '', beforeCharts = '', vivo = false } = {}) {
-  // Panel del administrador: el recaudo ya está en la portada (EventStage.js).
+  // Panel del administrador: el recaudo ya está en el pasabordo (EventStage.js).
   if (vivo) {
     return `
       ${kpisHtml(data, link, { extra: extraKpi })}
-      ${pendingPanelHtml(data, link)}
-      ${stagesPanelHtml(data)}
+      <section class="evx-cols">
+        ${pendingPanelHtml(data, link)}
+        ${stagesPanelHtml(data)}
+      </section>
       ${beforeCharts}
-      <div class="evx-soft">${chartsHtml(data, VIVO_COLORS)}</div>
+      ${chartsHtml(data, VIVO_COLORS)}
       ${activityPanelHtml(data)}`;
   }
   return `

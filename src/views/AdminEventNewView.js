@@ -35,7 +35,7 @@ import { confirmDialog } from '../components/ConfirmDialog.js';
 import { registerTours } from '../components/Tour.js';
 import { wireStyledSelects } from '../components/StyledSelect.js';
 import { evIcon, money, plural, fmtRange, TEMPLATE_ICON, setLoading } from '../components/EventKit.js';
-import { photoFor, stageNavHtml, bindStageNav } from '../components/EventStage.js';
+import { photoFor, bindStageBar } from '../components/EventStage.js';
 import '../styles/events-vivo.css';
 
 /** Un tono de la familia azul por plantilla (franja de la tarjeta). */
@@ -456,16 +456,12 @@ export const AdminEventNewView = {
     }
     return `
       <div class="evp evx evx--new">
-        ${stageNavHtml()}
-        <section class="evx-hero ev-head">
-          <div class="evx-hero__bg" aria-hidden="true"><img src="${escapeHtml(photoFor({ destination: 'Cartagena' }))}" alt="" /></div>
-          <div class="evx-wrap evx-hero__tx">
-            <a class="evx-back" href="#/admin/events">${evIcon('arrowLeft')}Todos los eventos</a>
-            <h1>Nuevo evento. <em>Listo en cuatro pasos.</em></h1>
-            <p class="evx-hero__lead">Parte de una plantilla: todo se puede ajustar antes de publicar.</p>
-          </div>
-        </section>
-        <section class="evx-wrap ev-grid ev-grid--wizard">
+        <header class="evx-head ev-head">
+          <a class="evx-back" href="#/admin/events">${evIcon('arrowLeft')}Eventos</a>
+          <h1>Nuevo evento</h1>
+          <p>Parte de una plantilla: todo se puede ajustar antes de publicar.</p>
+        </header>
+        <section class="ev-grid ev-grid--wizard">
           <div class="panel ev-wizard">
             <ol class="ev-wsteps ev-wsteps--four" aria-hidden="true">${STEPS.map((s, i) => `<li><span>${i + 1}</span>${escapeHtml(s)}</li>`).join('')}</ol>
             <h2 class="panel__title ev-wizard__title" id="ev-wiz-title"></h2>
@@ -488,7 +484,7 @@ export const AdminEventNewView = {
   },
 
   async afterRender() {
-    bindStageNav(document.querySelector('.evx'));
+    bindStageBar(document.querySelector('.evx'));
     const root = document.querySelector('.evp');
     paint(root);
     root.querySelector('[data-next]').addEventListener('click', (e) => {
