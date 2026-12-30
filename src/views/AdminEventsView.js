@@ -74,7 +74,7 @@ function cardHtml({ event, summary }) {
       <img src="${escapeHtml(photoFor(event))}" alt="" />
       <span class="evx-card__tx"><strong>${escapeHtml(event.destination || event.title)}</strong><small>${isActive(event) ? escapeHtml(lateText(summary)) : escapeHtml(event.title)}</small>
         <span class="evx-card__bar"><i style="--w:${Math.round(Math.min(1, summary.totals.pctRecaudado) * 100)}%"></i></span></span>
-      <span class="evx-card__days">${days > 0 ? `<b>${days}</b>${days === 1 ? 'día' : 'días'}` : escapeHtml(countdownText(event))}</span>
+      <span class="evx-card__days">${days > 0 && !STATUS_TEST.terminados(event) ? `<b>${days}</b>${days === 1 ? 'día' : 'días'}` : escapeHtml(event.status === 'cancelado' ? 'Cancelado' : countdownText(event))}</span>
     </button>`;
 }
 
@@ -120,7 +120,7 @@ function agendaHtml(portfolio) {
     const next = summary.nextMilestone;
     (summary.milestones || []).filter((m) => !m.vencida).forEach((m) => {
       const falta = next && next.key === m.key ? next.falta : m.falta;
-      rows.push({ date: m.date, trip: false, title: m.label, event, extra: falta > 0 ? `Faltan ${moneyShort(falta)}` : 'Meta cumplida' });
+      rows.push({ date: m.date, trip: false, title: m.label, event, extra: falta > 0 ? `Faltan ${moneyShort(falta)}` : m.meta > 0 ? 'Meta cumplida' : 'Por venir' });
     });
     if (summary.daysToStart >= 0) rows.push({ date: event.startDate, trip: true, title: `Salida a ${event.destination || event.title}`, event, extra: plural(summary.people.confirmadas, 'viajero') });
   });
@@ -202,9 +202,22 @@ function chosenOf(list) {
   return chosen;
 }
 
+/** Sin viajes en marcha y sin filtrar: la entrada para crear uno. */
+const startHtml = () => `
+  <div class="evx-start">
+    <img src="${escapeHtml(photoFor({ destination: 'Cartagena' }))}" alt="" />
+    <div>
+      <h2>Crea un viaje de grupo</h2>
+      <p>Elige una plantilla de boda, colegio o empresa. Aquí verás quién va, cuánto se ha pagado y qué falta.</p>
+      <a class="evx-btn evx-btn--sun" href="#/admin/events/new">Crear evento${evIcon('arrowRight')}</a>
+    </div>
+  </div>`;
+const isStart = () => st.status === 'activos' && st.type === 'todos' && !st.q.trim()
+  && !cache.portfolio.some(({ event }) => isActive(event));
+
 const tripHtml = (item) => (item
   ? passHtml(item.event, item.summary, tripHeadHtml(item.event))
-  : `<div class="evx-panel">${emptyHtml('No hay eventos con esos filtros', 'Cambia el estado o el tipo, o crea uno nuevo.')}</div>`);
+  : isStart() ? startHtml() : `<div class="evx-panel">${emptyHtml('No hay eventos con esos filtros', 'Cambia el estado o el tipo, o crea uno nuevo.')}</div>`);
 
 const railHtml = (list) => list.map(cardHtml).join('');
 
@@ -227,7 +240,7 @@ export const AdminEventsView = {
       <div class="evp evx">
         <header class="evx-head">
           <h1>Eventos</h1>
-          <p>${active.length ? `${plural(active.length, 'viaje')} en marcha · ${plural(confirmed, 'persona')} · ${escapeHtml(moneyShort(recaudado))} recaudados` : 'Crea el primer viaje de grupo y mira aquí cómo avanza.'}</p>
+          <p>${active.length ? `${plural(active.length, 'viaje')} en marcha · ${plural(confirmed, 'persona')} · ${escapeHtml(moneyShort(recaudado))} recaudados` : 'No hay viajes en marcha'}</p>
         </header>
 
         <div class="evx-tools">
@@ -248,15 +261,15 @@ export const AdminEventsView = {
 
         <div class="evx-rail" role="group" aria-label="Elige un viaje">${railHtml(list)}</div>
 
-        <div class="evx-work">
+        <div class="evx-work ${active.length ? '' : 'is-solo'}">
           <section id="evx-trip" aria-live="polite">${tripHtml(chosen)}</section>
-          <section class="evx-panel evx-panel--todo">
+          <section class="evx-panel evx-panel--todo" ${active.length ? '' : 'hidden'}>
             <h2>Por resolver${todo ? ` <span>${todo}</span>` : ''}</h2>
             <div id="evx-todo">${todoRowsHtml()}</div>
           </section>
         </div>
 
-        <section class="evx-panel">
+        <section class="evx-panel" ${active.length ? '' : 'hidden'}>
           <h2>Lo que viene</h2>
           ${agendaHtml(active)}
         </section>

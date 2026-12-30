@@ -37,6 +37,9 @@ La referencia visual son **Dashboard, Operaciones, Seguimiento y Cotizaciones**
   para decorar: los estados usan los colores de `StatusBadge`.
 - El **amarillo de marca** (`#ffd322`) solo en el registro de aliados y en el
   sitio público (botón principal). Dentro del portal, la acción principal es azul.
+  **Excepción aprobada:** Eventos del administrador usa el estilo de la web
+  (versión dinámica): menú blanco, azul noche y amarillo. Vive en
+  `src/styles/events-vivo.css`, bajo `.evx`, y no afecta otras páginas.
 - Avisos informativos (`.notice`): fondo `--blue-100`, texto `--blue-900`,
   ícono azul. Nada de cajas amarillas o beige.
 
