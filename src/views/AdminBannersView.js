@@ -18,6 +18,7 @@
  * =============================================================================
  */
 
+import { icon } from '../utils/icons.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { safeUrl } from '../utils/safeUrl.js';
 import { formatDate } from '../utils/formatDate.js';
@@ -109,21 +110,21 @@ async function optimize(file, kind) {
 
 function renderRows(items) {
   if (!items.length) {
-    return '<tr><td colspan="6" class="empty-state">Todavía no hay banners. Crea el primero con «+ Nuevo banner».</td></tr>';
+    return `<tr class="adm-empty"><td colspan="6">${icon('calendar', { size: 26 })}<strong>Todavía no hay banners</strong><span>Sube una imagen, elige las fechas y sale sola en la web.</span><button type="button" class="btn btn--ghost btn--sm" data-new>Crear el primero</button></td></tr>`;
   }
   return items.map((b) => {
     const st = stateOf(b);
     return `
       <tr>
-        <td><img class="bn-thumb" src="${escapeHtml(safeUrl(b.desktopUrl, { images: true }))}" alt="" loading="lazy" /></td>
-        <td>
+        <td data-label="Vista"><img class="bn-thumb" src="${escapeHtml(safeUrl(b.desktopUrl, { images: true }))}" alt="" loading="lazy" /></td>
+        <td data-label="Banner">
           <strong>${escapeHtml(b.title || b.alt)}</strong>
           <div class="muted">${escapeHtml(b.link || 'Sin enlace')}</div>
           ${b.mobileUrl ? '' : '<div class="muted">Sin versión de celular: se usa la de escritorio</div>'}
         </td>
-        <td>${b.startAt || b.endAt ? `${fmtDay(b.startAt) || 'Ya'} → ${fmtDay(b.endAt) || 'Sin fin'}` : '<span class="muted">Siempre</span>'}</td>
-        <td class="col-center">${Number(b.order || 0)}</td>
-        <td><span class="badge ${escapeHtml(st.badge)}">${escapeHtml(st.label)}</span></td>
+        <td data-label="Fechas">${b.startAt || b.endAt ? `${fmtDay(b.startAt) || 'Ya'} → ${fmtDay(b.endAt) || 'Sin fin'}` : '<span class="muted">Siempre</span>'}</td>
+        <td class="col-center" data-label="Orden">${Number(b.order || 0)}</td>
+        <td data-label="Estado"><span class="badge ${escapeHtml(st.badge)}">${escapeHtml(st.label)}</span></td>
         <td class="col-center">
           <div class="bn-actions">
             <button type="button" class="btn btn--ghost btn--sm" data-edit="${escapeHtml(b.id)}">Editar</button>
@@ -168,11 +169,12 @@ export const AdminBannersView = {
         .bn-note { margin: 0; padding: 12px 14px; border-radius: 12px; background: #eef4ff; color: #0a2d66; font-size: .86rem; line-height: 1.55; }
       </style>
 
-      <div class="qb-page-hero">
+      <div class="qb-page-hero adm-hero">
         <div>
           <h1 class="page-title">Banners de promociones</h1>
           <p class="page-subtitle">La franja que aparece en Inicio, Empresas y Médicos. Se publica y se retira sola según sus fechas.</p>
         </div>
+        <button type="button" class="btn btn--primary adm-hero__act" id="bn-toggle">+ Nuevo banner</button>
         <div class="qb-hero-kpis">
           <div class="qb-hero-kpi"><strong id="bn-k-live">${k.live}</strong><span>En línea hoy</span></div>
           <div class="qb-hero-kpi qb-hero-kpi--sep"><strong id="bn-k-soon">${k.soon}</strong><span>Programados</span></div>
@@ -184,12 +186,11 @@ export const AdminBannersView = {
       ${!deployed ? `
         <section class="panel"><p class="empty-state">Demo: los banners se guardan solo en esta pestaña. En el portal real se publican en cstravelgroup.com.</p></section>` : ''}
 
-      <section class="panel">
+      <section class="panel" id="bn-form-panel" hidden>
         <div class="panel__header">
           <h2 class="panel__title" id="bn-form-title">Nuevo banner</h2>
-          <button type="button" class="btn btn--primary" id="bn-toggle">+ Nuevo banner</button>
         </div>
-        <form id="bn-form" class="form form--grid" novalidate hidden>
+        <form id="bn-form" class="form form--grid" novalidate>
           <p class="bn-note form__group--full">
             Medidas recomendadas: <strong>escritorio 1920 × 160 px</strong> (máx. 300 KB) y <strong>celular 800 × 200 px</strong> (máx. 150 KB).
             Puedes subir JPG, PNG o WebP: la optimizamos automáticamente antes de publicarla.
@@ -249,7 +250,7 @@ export const AdminBannersView = {
         </div>
         ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
         <div class="table-wrapper">
-          <table class="data-table">
+          <table class="data-table stack-table">
             <thead><tr><th>Vista</th><th>Banner</th><th>Fechas</th><th class="col-center">Orden</th><th>Estado</th><th class="col-center">Acciones</th></tr></thead>
             <tbody id="bn-rows">${renderRows(cached)}</tbody>
           </table>
@@ -263,6 +264,7 @@ export const AdminBannersView = {
     const deployed = isDeployedBundle();
     const form = document.getElementById('bn-form');
     const toggle = document.getElementById('bn-toggle');
+    const formPanel = document.getElementById('bn-form-panel');
     const rows = document.getElementById('bn-rows');
     const $ = (id) => document.getElementById(id);
 
@@ -292,7 +294,7 @@ export const AdminBannersView = {
 
     const openForm = (banner) => {
       resetForm();
-      form.hidden = false;
+      formPanel.hidden = false;
       if (banner) {
         editingId = banner.id;
         $('bn-form-title').textContent = 'Editar banner';
@@ -308,12 +310,12 @@ export const AdminBannersView = {
         $('bn-desktop-info').textContent = 'Sube otra imagen solo si quieres reemplazarla.';
         $('bn-mobile-info').textContent = 'Sube otra imagen solo si quieres reemplazarla.';
       }
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       $('bn-alt').focus({ preventScroll: true });
     };
 
-    toggle?.addEventListener('click', () => (form.hidden ? openForm(null) : (form.hidden = true)));
-    $('bn-cancel')?.addEventListener('click', () => { resetForm(); form.hidden = true; });
+    toggle?.addEventListener('click', () => (formPanel.hidden ? openForm(null) : (formPanel.hidden = true)));
+    $('bn-cancel')?.addEventListener('click', () => { resetForm(); formPanel.hidden = true; });
 
     for (const kind of ['desktop', 'mobile']) {
       $(`bn-${kind}`)?.addEventListener('change', async (event) => {
@@ -371,7 +373,7 @@ export const AdminBannersView = {
         cached.sort((a, b) => (a.order || 0) - (b.order || 0));
         showToast(editingId ? 'Banner actualizado.' : 'Banner creado.', 'success', { title: 'Listo' });
         resetForm();
-        form.hidden = true;
+        formPanel.hidden = true;
         paint();
       } catch (e) {
         showToast(e.message, 'error');
@@ -384,6 +386,7 @@ export const AdminBannersView = {
     rows?.addEventListener('click', async (event) => {
       const btn = event.target.closest('button');
       if (!btn) return;
+      if ('new' in btn.dataset) return openForm(null);
       if (btn.dataset.edit) return openForm(cached.find((b) => b.id === btn.dataset.edit));
 
       if (btn.dataset.toggle) {

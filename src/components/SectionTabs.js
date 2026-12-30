@@ -82,7 +82,12 @@ export function bindSectionTabs(root = document) {
     void pill.offsetWidth;
     pill.style.transition = '';
   }
-  requestAnimationFrame(() => place(active));
+  requestAnimationFrame(() => {
+    place(active);
+    // En el celular la fila se desliza: la pestaña activa queda siempre a la vista.
+    const el = tabs[active];
+    if (el) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+  });
   // Mantenerla en su sitio si cambia el ancho (fuentes que cargan, giro del celular).
   const ro = new ResizeObserver(() => { pill.style.transition = 'none'; place(active); void pill.offsetWidth; pill.style.transition = ''; });
   ro.observe(nav);

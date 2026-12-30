@@ -65,7 +65,7 @@ function demoData() {
   return {
     status: { brevo: false, sender: false, webhook: false, cron: false },
     events, settings, templates: [], templatesError: '',
-    log: [{ id: 'd1', event: 'solicitud_recibida', toEmail: 'laura@empresa.co', status: 'skipped', detail: 'Brevo sin configurar (falta BREVO_API_KEY)', sentAt: new Date().toISOString() }],
+    log: [{ id: 'd1', event: 'solicitud_recibida', toEmail: 'laura@empresa.co', status: 'skipped', detail: 'Brevo sin conectar', sentAt: new Date().toISOString() }],
   };
 }
 
@@ -164,14 +164,14 @@ export const AdminEmailsView = {
       </style>
 
       ${SectionTabs('comunicacion', '#/admin/emails')}
-      <div class="qb-page-hero">
+      <div class="qb-page-hero adm-hero">
         <div>
           <h1 class="page-title">Correos automáticos</h1>
           <p class="page-subtitle">Las plantillas se diseñan en Brevo. Aquí eliges cuál sale en cada momento y ves qué pasó con cada envío.</p>
         </div>
         <div class="qb-hero-kpis">
           <div class="qb-hero-kpi ${s.brevo ? '' : 'qb-hero-kpi--alert'}"><strong>${s.brevo ? 'Sí' : 'No'}</strong><span>Brevo conectado</span></div>
-          <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${enabledCount}/${Object.keys(data.events).length}</strong><span>Eventos activos</span></div>
+          <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${enabledCount}/${Object.keys(data.events).length}</strong><span>Correos activos</span></div>
           <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${sentCount}</strong><span>Enviados</span></div>
           <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${openedCount}</strong><span>Abiertos</span></div>
         </div>
@@ -198,12 +198,12 @@ export const AdminEmailsView = {
 
       <section class="panel">
         <div class="panel__header">
-          <h2 class="panel__title">Eventos</h2>
-          <span class="muted">Variables disponibles en cada plantilla: <code>{{ params.NOMBRE }}</code></span>
+          <h2 class="panel__title">Qué correo sale en cada momento</h2>
+          <span class="muted">Datos que puedes usar en la plantilla, así: <code>{{ params.NOMBRE }}</code></span>
         </div>
         <div class="table-wrapper">
           <table class="data-table em-table stack-table">
-            <thead><tr><th>Evento</th><th>Plantilla</th><th class="col-center">Activo</th><th></th></tr></thead>
+            <thead><tr><th>Momento</th><th>Plantilla</th><th class="col-center">Activo</th><th></th></tr></thead>
             <tbody>
               ${Object.entries(data.events).map(([key, ev]) => {
                 const st = data.settings[key] || { templateId: '', enabled: false };
@@ -215,11 +215,11 @@ export const AdminEmailsView = {
                       <div class="em-params">${ev.params.map((p) => `<code>${escapeHtml(p)}</code>`).join('')}</div>
                     </td>
                     <td data-label="Plantilla">${templateField(key, st, data.templates)}</td>
-                    <td class="col-center" data-label="Activo"><input type="checkbox" data-enabled="${escapeHtml(key)}" ${st.enabled ? 'checked' : ''} aria-label="Activo" /></td>
+                    <td class="col-center" data-label="Activo"><input type="checkbox" role="switch" class="adm-switch" data-enabled="${escapeHtml(key)}" ${st.enabled ? 'checked' : ''} aria-label="Activar «${escapeHtml(ev.label)}»" /></td>
                     <td>
                       <div class="em-row-actions">
                         <button type="button" class="btn btn--ghost btn--sm" data-test="${escapeHtml(key)}">Enviar prueba</button>
-                        <button type="button" class="btn btn--primary btn--sm" data-save="${escapeHtml(key)}">Guardar</button>
+                        <button type="button" class="btn btn--ghost btn--sm" data-save="${escapeHtml(key)}">Guardar</button>
                       </div>
                     </td>
                   </tr>`;
@@ -295,6 +295,18 @@ export const AdminEmailsView = {
       }
     });
 
+    // «Guardar» se pone azul solo en la fila que tiene cambios sin guardar.
+    const markDirty = (btn, on) => {
+      btn?.classList.toggle('btn--primary', on);
+      btn?.classList.toggle('btn--ghost', !on);
+    };
+    const onEdit = (event) => {
+      const row = event.target.closest('tr[data-event]');
+      if (row) markDirty(row.querySelector('[data-save]'), true);
+    };
+    table?.addEventListener('input', onEdit);
+    table?.addEventListener('change', onEdit);
+
     table?.addEventListener('click', async (event) => {
       const btn = event.target.closest('button');
       if (!btn) return;
@@ -308,9 +320,10 @@ export const AdminEmailsView = {
       btn.disabled = true;
       try {
         if (btn.dataset.save) {
-          if (enabled && !templateId) throw new Error('Elige una plantilla antes de activar el evento.');
+          if (enabled && !templateId) throw new Error('Elige una plantilla antes de activar este correo.');
           const out = await api('save', { event: key, templateId, enabled });
           data.settings = out.settings;
+          markDirty(btn, false);
           showToast(`«${data.events[key].label}» guardado.`, 'success');
         } else {
           const out = await api('test', { event: key, templateId });

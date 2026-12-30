@@ -35,6 +35,8 @@ function doctorName(d) {
   return d.name || d.fullName || d.clinicName || `Médico #${d.id}`;
 }
 
+const countText = (active, total) => `${total} ${total === 1 ? 'código' : 'códigos'} · ${active} ${active === 1 ? 'activo' : 'activos'}`;
+
 export const AdminCodesView = {
   async render() {
     // Cargamos en paralelo: codigos + socios (empresas/medicos) + ventas
@@ -76,17 +78,18 @@ export const AdminCodesView = {
 
     return `
       ${SectionTabs('aliados', '#/admin/codes')}
-      <style>
+      <style>
+
         .codes-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
         .codes-actions .btn--sm { white-space: nowrap; }
       </style>
 
-      <div class="page-header">
+      <div class="page-header adm-hero">
         <div>
           <h1 class="page-title">Códigos de referido y descuento</h1>
           <p class="page-subtitle">Crea, asigna y administra los códigos. Cada código atribuye el referido a un socio y aplica un descuento al cliente.</p>
         </div>
-        <button class="btn btn--primary" id="toggle-create">+ Nuevo código</button>
+        <button class="btn btn--primary adm-hero__act" id="toggle-create">+ Nuevo código</button>
       </div>
 
       <!-- Formulario de creacion (oculto hasta pulsar el boton). -->
@@ -160,7 +163,7 @@ export const AdminCodesView = {
             <option value="inactive">Inactivos</option>
           </select>
           <div class="table-toolbar__spacer"></div>
-          <span class="table-toolbar__count" id="codes-count">${activeCount} activo(s) de ${codes.length}</span>
+          <span class="table-toolbar__count" id="codes-count">${countText(activeCount, codes.length)}</span>
         </div>
         <div id="codes-table"></div>
       </section>
@@ -266,7 +269,9 @@ export const AdminCodesView = {
         return byText && byStatus;
       });
       const active = cachedCodes.filter((c) => c.status === 'active').length;
-      countLabel.textContent = `${active} activo(s) de ${cachedCodes.length} · ${filtered.length} en vista`;
+      countLabel.textContent = filtered.length === cachedCodes.length
+        ? countText(active, cachedCodes.length)
+        : `${filtered.length} de ${cachedCodes.length} en vista`;
       tableContainer.innerHTML = CodeTable(filtered);
     }
     searchInput.addEventListener('input', applyFilters);

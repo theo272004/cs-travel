@@ -33,22 +33,22 @@ function ownerLabel(c) {
 
 export function CodeTable(codes) {
   if (!codes || codes.length === 0) {
-    return `<p class="empty-state">Aún no hay códigos. Crea el primero con "+ Nuevo código".</p>`;
+    return `<p class="empty-state">Aún no hay códigos. Crea el primero con «+ Nuevo código».</p>`;
   }
 
   const rows = codes
     .map(
       (c) => `
       <tr>
-        <td><span class="code-chip">${escapeHtml(c.code)}</span><span class="muted-block">${c.codeType === 'colaboradores' ? 'Colaboradores' : 'Clientes'}</span></td>
-        <td class="col-center"><strong>${escapeHtml(discountLabel(c))}</strong></td>
-        <td>${ownerLabel(c)}</td>
-        <td>${StatusBadge(c.status)}</td>
-        <td class="col-center">
+        <td data-label="Código"><span class="code-chip">${escapeHtml(c.code)}</span><span class="muted-block">${c.codeType === 'colaboradores' ? 'Colaboradores' : 'Clientes'}</span></td>
+        <td class="col-center" data-label="Descuento"><strong>${escapeHtml(discountLabel(c))}</strong></td>
+        <td data-label="Socio">${ownerLabel(c)}</td>
+        <td data-label="Estado">${StatusBadge(c.status)}</td>
+        <td class="col-center" data-label="Usos">
           <strong>${c.usageCount ?? c.uses ?? 0}</strong>
-          ${(c.usageCount > 0) ? `<span class="muted-block">${c.closedCount || 0} vendida(s) · ${escapeHtml(formatCurrency(c.usedTotal || 0))}</span>` : ''}
+          ${(c.usageCount > 0) ? `<span class="muted-block">${c.closedCount || 0} ${c.closedCount === 1 ? 'vendida' : 'vendidas'} · ${escapeHtml(formatCurrency(c.usedTotal || 0))}</span>` : ''}
         </td>
-        <td>
+        <td class="codes-table__act">
           <div class="codes-actions row-actions">
             ${(c.ownerType === 'doctor' || c.ownerType === 'company') && c.ownerId != null && c.ownerId !== ''
               ? `<button class="btn btn--ghost btn--sm" data-action="ref-code" data-id="${escapeHtml(c.id)}" title="Registrar/ver referidos de ${escapeHtml(c.ownerName || 'este socio')}">+ Referido</button>`
@@ -66,7 +66,7 @@ export function CodeTable(codes) {
 
   return `
     <div class="table-wrapper">
-      <table class="data-table">
+      <table class="data-table stack-table codes-table">
         <thead>
           <tr>
             <th>Código</th>

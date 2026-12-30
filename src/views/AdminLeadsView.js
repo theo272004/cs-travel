@@ -39,7 +39,7 @@ function matches(l, q, origin) {
 
 function rowHtml(l) {
   const origin = originOf(l);
-  const contact = [l.email, l.phone].filter(Boolean).map(escapeHtml).join(' · ');
+  const contact = [l.email, l.phone].filter(Boolean).map((v) => `<span style="white-space:nowrap">${escapeHtml(v)}</span>`).join(' · ');
   const campaign = [l.utmSource, l.utmCampaign].filter(Boolean).map(escapeHtml).join(' · ');
   return `
     <li class="lead-row">
@@ -58,7 +58,7 @@ function rowHtml(l) {
 }
 
 function listHtml(items) {
-  if (!items.length) return '<p class="empty-state">No hay contactos con ese filtro.</p>';
+  if (!items.length) return `<p class="empty-state">${leads.length ? 'No hay contactos con ese filtro.' : 'Todavía no ha escrito nadie desde la web. Aquí saldrá cada contacto con su aliado o campaña.'}</p>`;
   return `<ul class="lead-list">${items.map(rowHtml).join('')}</ul>`;
 }
 
@@ -70,6 +70,7 @@ export const AdminLeadsView = {
       leads = (rows || []).slice().sort((a, b) => String(leadDate(b)).localeCompare(String(leadDate(a))));
     } catch (error) {
       leads = [];
+      console.warn('[contactos web]', error);
       loadError = error.message || 'No se pudo cargar.';
     }
     const origins = [...new Set(leads.map(originOf).filter(Boolean))].sort();
@@ -85,12 +86,13 @@ export const AdminLeadsView = {
         .lead-row__more summary { cursor: pointer; color: #0058c1; font-weight: 600; }
         .lead-row__more p { margin: 8px 0 0; white-space: pre-line; }
         .lead-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+        .lead-filters .btn { margin-left: auto; }
         .lead-filters .form__input { flex: 1 1 200px; max-width: 340px; }
         @media (max-width: 768px) { .lead-row { grid-template-columns: 1fr; } }
       </style>
 
       ${SectionTabs('operaciones', '#/admin/leads')}
-      <div class="qb-page-hero">
+      <div class="qb-page-hero adm-hero">
         <div>
           <h1 class="page-title">Contactos web</h1>
           <p class="page-subtitle">Quién escribió por el sitio o se registró, y de qué aliado o campaña viene.</p>
@@ -102,7 +104,7 @@ export const AdminLeadsView = {
       </div>
 
       <section class="panel">
-        ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
+        ${loadError ? `<p class="empty-state">No pudimos cargar los contactos. Recarga la página; si sigue igual, avísale a soporte.</p>` : `
         <div class="lead-filters">
           <input id="lead-q" class="form__input" type="search" placeholder="Buscar nombre, correo, empresa…" aria-label="Buscar contacto" />
           <select id="lead-origin" class="form__input" style="flex:0 1 200px" aria-label="Filtrar por origen">

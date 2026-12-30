@@ -210,12 +210,12 @@ export const AdminPaymentsView = {
         .pay-link-box code { background: #fff; border: 1px solid #cfe9da; border-radius: 8px; padding: 4px 8px; color: #0a2540; word-break: break-all; }
       </style>
 
-      <div class="qb-page-hero">
+      <div class="qb-page-hero adm-hero">
         <div>
           <h1 class="page-title">Cobros y links de pago</h1>
           <p class="page-subtitle">El cobro de un viaje se crea desde su operación. Aquí ves todos y creas los sueltos. Se pagan en <strong>/pago</strong> con un código corto.</p>
-          <button type="button" class="btn btn--primary" id="toggle-create" style="margin-top:12px;">+ Nuevo cobro</button>
         </div>
+        <button type="button" class="btn btn--primary adm-hero__act" id="toggle-create">+ Nuevo cobro</button>
         <div class="qb-hero-kpis">
           <div class="qb-hero-kpi"><strong>${k.open.length}</strong><span>Pendientes</span></div>
           <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${formatCurrency(k.openTotal)}</strong><span>Por cobrar</span></div>
@@ -289,7 +289,7 @@ export const AdminPaymentsView = {
       <section class="panel">
         <div class="panel__header">
           <h2 class="panel__title">Por facturar</h2>
-          <span class="muted">${porFacturar(cached).length} cobro(s) pagados esperando factura</span>
+          <span class="muted">${porFacturar(cached).length === 1 ? '1 cobro pagado espera' : `${porFacturar(cached).length} cobros pagados esperan`} factura</span>
         </div>
         <div class="table-wrapper">
           <table class="data-table stack-table">
@@ -315,7 +315,7 @@ export const AdminPaymentsView = {
         </div>
         ${loadError ? `<p class="empty-state">No se pudo cargar la lista: ${escapeHtml(loadError)}</p>` : `
         <div class="table-wrapper">
-          <table class="data-table stack-table">
+          <table class="data-table stack-table pay-table">
             <thead>
               <tr>
                 <th>Código</th><th>Concepto</th><th>Valor</th><th>Estado</th>
@@ -372,11 +372,11 @@ export const AdminPaymentsView = {
         </div>`;
       const avisos = [];
       if (r.sinRepartir > 0) avisos.push(`${formatCurrency(r.sinRepartir)} sin repartir entre servicio y terceros.`);
-      if (r.sinFacturar) avisos.push(`${r.sinFacturar} cobro(s) sin factura registrada.`);
+      if (r.sinFacturar) avisos.push(`${r.sinFacturar} ${r.sinFacturar === 1 ? 'cobro' : 'cobros'} sin factura registrada.`);
       if (r.sinDatosFiscales) avisos.push(`${r.sinDatosFiscales} sin datos fiscales del cliente.`);
       cajaResumen.innerHTML = `
         <div class="metrics-grid" style="margin-bottom:10px;">
-          ${dato('Recaudado', r.total, `${r.cobros} cobro(s) pagados`)}
+          ${dato('Recaudado', r.total, `${r.cobros} ${r.cobros === 1 ? 'cobro pagado' : 'cobros pagados'}`)}
           ${dato('Recaudo a terceros', r.terceros, 'No es ingreso: es un pasivo')}
           ${dato('Servicio de intermediación', r.servicio, 'Lo que sí se factura')}
           ${dato('Base gravable estimada', r.baseGravable, `IVA 19 %: ${formatCurrency(r.ivaEstimado)}`)}
@@ -423,7 +423,7 @@ export const AdminPaymentsView = {
         // concepto, cliente y dirección llegan del formulario público de /pago y
         // una celda que empiece por = + - @ se ejecutaría como fórmula en Excel.
         downloadCsvText(nombre, datos.csv);
-        showToast(`Descargado: ${datos.resumen.cobros} cobro(s).`, 'success');
+        showToast(`Descargado: ${datos.resumen.cobros} ${datos.resumen.cobros === 1 ? 'cobro' : 'cobros'}.`, 'success');
       } catch (error) {
         showToast(error.message || 'No se pudo generar el archivo.', 'error');
       }

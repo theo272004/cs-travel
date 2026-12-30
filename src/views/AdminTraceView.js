@@ -71,12 +71,12 @@ function funnelRow(r) {
   return `
     <tr data-origin="${escapeHtml(r.key)}" class="trz-row" tabindex="0" title="Ver el recorrido de los clientes de ${escapeHtml(name)}">
       <td><strong>${escapeHtml(name)}</strong>${levels ? `<div class="muted trz-small">${levels}</div>` : ''}</td>
-      <td class="num">${r.contacts}</td>
-      <td class="num">${r.bookings}</td>
-      <td class="num">${r.quoted}<span class="trz-pct">${pct(r.quoted, r.bookings)}%</span></td>
-      <td class="num">${r.approved}<span class="trz-pct">${pct(r.approved, r.bookings)}%</span></td>
-      <td class="num">${r.paid}<span class="trz-pct">${pct(r.paid, r.bookings)}%</span></td>
-      <td class="num">${formatCurrency(r.paidAmount)}${r.loosePaid ? `<div class="muted trz-small">${r.loosePaid} cobro${r.loosePaid > 1 ? 's' : ''} suelto${r.loosePaid > 1 ? 's' : ''}</div>` : ''}</td>
+      <td class="num" data-label="Contactos web">${r.contacts}</td>
+      <td class="num" data-label="Reservas">${r.bookings}</td>
+      <td class="num" data-label="Cotizadas">${r.quoted}<span class="trz-pct">${pct(r.quoted, r.bookings)}%</span></td>
+      <td class="num" data-label="Aprobadas">${r.approved}<span class="trz-pct">${pct(r.approved, r.bookings)}%</span></td>
+      <td class="num" data-label="Pagadas">${r.paid}<span class="trz-pct">${pct(r.paid, r.bookings)}%</span></td>
+      <td class="num" data-label="Valor pagado">${formatCurrency(r.paidAmount)}${r.loosePaid ? `<div class="muted trz-small">${r.loosePaid} cobro${r.loosePaid > 1 ? 's' : ''} suelto${r.loosePaid > 1 ? 's' : ''}</div>` : ''}</td>
     </tr>`;
 }
 
@@ -160,24 +160,32 @@ export const AdminTraceView = {
         .trz-pct { display: block; font-size: .75rem; color: #7a8899; }
         .trz-small { font-size: .8rem; }
         .trz-scroll { overflow-x: auto; }
-        .trz-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .trz-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+        .trz-filters .btn { margin-left: auto; }
         .trz-filters .form__input { flex: 1 1 200px; max-width: 320px; }
         .trz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
         .trz-card { border: 1px solid #e6ecf4; border-radius: 12px; padding: 14px 16px; }
         .trz-card__head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
         .trz-card__meta { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
-        .trz-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 0; }
-        .trz-steps li { display: flex; align-items: center; gap: 6px; font-size: .86rem; padding-right: 22px; position: relative; }
-        .trz-steps li:not(:last-child)::after { content: ''; position: absolute; right: 6px; top: 50%; width: 10px; height: 2px; background: #cfd8e3; }
+        .trz-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+        .trz-steps li { position: relative; display: grid; gap: 3px; align-content: start; padding: 22px 14px 0 0; font-size: .84rem; line-height: 1.35; }
+        .trz-steps li:not(:last-child)::after { content: ''; position: absolute; top: 6px; left: 18px; right: 4px; height: 2px; border-radius: 2px; background: #dde5ee; }
+        .trz-steps li.is-done:not(:last-child):has(+ .is-done)::after { background: #12a37f; }
         .trz-steps time { font-size: .78rem; }
-        .trz-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid #9aa9bb; background: #fff; }
+        .trz-dot { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #b3c0cf; background: #fff; }
         .is-done .trz-dot { background: #12a37f; border-color: #12a37f; }
-        .is-todo { color: #8a97a8; }
+        .is-todo { color: #66758a; }
         .is-cancel .trz-dot { background: #d64545; border-color: #d64545; }
-        @media (max-width: 700px) { .trz-steps { flex-direction: column; } .trz-steps li::after { display: none; } }
+        @media (max-width: 700px) {
+          .trz-steps { grid-auto-flow: row; }
+          .trz-steps li { padding: 0 0 14px 26px; }
+          .trz-steps li:last-child { padding-bottom: 0; }
+          .trz-steps .trz-dot { top: 2px; }
+          .trz-steps li:not(:last-child)::after { top: 18px; bottom: 0; left: 6px; right: auto; width: 2px; height: auto; }
+        }
       </style>
       ${SectionTabs('operaciones', '#/admin/recorrido')}
-      <div class="qb-page-hero">
+      <div class="qb-page-hero adm-hero">
         <div>
           <h1 class="page-title">Recorrido del cliente</h1>
           <p class="page-subtitle">De qué aliado llega cada cliente y hasta dónde avanza: contacto, solicitud, cotización, aprobación y pago.</p>
@@ -188,12 +196,12 @@ export const AdminTraceView = {
           <div class="qb-hero-kpi qb-hero-kpi--sep"><strong>${formatCurrency(t.paidAmount)}</strong><span>Pagado</span></div>
         </div>
       </div>
-      ${demo ? '<p class="muted" style="margin:0 0 12px">Vista previa con datos de ejemplo: en el portal real se leen las reservas y los cobros de verdad.</p>' : ''}
+      ${demo ? '<section class="panel"><p class="empty-state">Demo: estos recorridos son de ejemplo. En el portal real salen de las reservas y los cobros.</p></section>' : ''}
       ${notes.length ? `<p class="empty-state">Parte de los datos no cargó: ${escapeHtml(notes.join(' · '))}</p>` : ''}
 
       <section class="panel">
         <h2 class="panel__title">Embudo por aliado</h2>
-        <p class="muted trz-small" style="margin-top:0">Haz clic en un aliado para ver el recorrido de sus clientes. Los porcentajes son sobre sus reservas.</p>
+        <p class="muted trz-small" style="margin:4px 0 10px">Haz clic en un aliado para ver el recorrido de sus clientes. Los porcentajes son sobre sus reservas.</p>
         <div class="trz-scroll">
           <table class="trz-table">
             <thead><tr><th>Origen</th><th class="num">Contactos web</th><th class="num">Reservas</th><th class="num">Cotizadas</th><th class="num">Aprobadas</th><th class="num">Pagadas</th><th class="num">Valor pagado</th></tr></thead>
